@@ -70,10 +70,6 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
             ai.antigem.ui.chat.ChatTails.trimMemory()
             ai.antigem.ui.components.CodeBlockCache.trim(keep)
             ai.antigem.ui.components.MarkdownTextCache.trim(keep)
-            // the theme cards' pictures: drawn again (off the main thread) when a theme picker is opened
-            ai.antigem.theme.trimThemeCardWallpapers()
-            // the pages' shared wallpaper (Notes, Files…): drawn again (off the main thread) when one shows
-            ai.antigem.theme.trimPageWallpaper()
         }
     }
 
@@ -107,16 +103,10 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.data.remote.core.hubws.HubTransport.init(this)
         // where chat pictures that arrive as data are kept as files (its trim runs in the background)
         ai.antigem.data.media.InlineMediaStore.init(this)
-        // the chosen light / dark themes and the custom ones, before the first screen draws
+        // Initialize the active light/dark palette before the first screen draws
         ai.antigem.theme.ThemeManager.init(this)
-        // the chat wallpaper choice (the user's picture, if any, loads in the background)
-        ai.antigem.theme.ChatWallpaper.init(this)
         // the terminal: the app theme's colors or Termux's own black look (Settings → Terminal)
         ai.antigem.theme.ThemeTerminal.init(this)
-        // picture pets (pet packs): the list loads in the background; power state for their still frames
-        ai.antigem.ui.components.pet.pack.PetPacks.init(this)
-        ai.antigem.ui.components.pet.pack.PetStore.init(this)
-        ai.antigem.ui.components.pet.pack.PackPower.start(this)
         // the app language (Settings → Language), from its cache, before the first screen draws
         ai.antigem.i18n.LanguageManager.init(this)
         UpdateCheckWorker.schedule(this)

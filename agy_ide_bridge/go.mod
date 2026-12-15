@@ -6,7 +6,6 @@ require (
 	github.com/creack/pty v1.1.24
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3
-	github.com/klauspost/compress v1.20.5
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.60.1

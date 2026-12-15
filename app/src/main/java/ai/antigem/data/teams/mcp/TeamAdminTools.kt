@@ -59,9 +59,6 @@ object TeamAdminTools {
         put(tool("team_admin_held_do", "continue / drop the held work.", listOf("action"), "action" to "string"))
         put(tool("team_admin_company", "Set company settings: routines_on, catch_up, morning_on, morning_at (HH:mm), working_at_once.", emptyList(),
             "routines_on" to "boolean", "catch_up" to "boolean", "morning_on" to "boolean", "morning_at" to "string", "working_at_once" to "number"))
-        put(tool("team_admin_jarvis_teams", "What jarvis_teams returns (the same code, without Jarvis being on)."))
-        put(tool("team_admin_jarvis_send", "What jarvis_teams_send does: to a member or team, as task or message.", listOf("to", "text"),
-            "to" to "string", "text" to "string", "as" to "string", "title" to "string"))
         put(tool("team_admin_gate", "The hidden-chat gate: team chat ids, which are kept out of the chat list, and whether a native id is listed.",
             emptyList(), "native_id" to "string"))
     }
@@ -93,7 +90,7 @@ object TeamAdminTools {
             }.toString(2))
             "team_admin_create_member" -> {
                 val agent = runCatching { AgentKind.valueOf(a.optString("agent").uppercase()) }.getOrNull()
-                    ?: return TeamTools.refuse("agent must be one of CLAUDE, CODEX, OPENCODE, AGY, DSH")
+                    ?: return TeamTools.refuse("agent must be one of CLAUDE, CODEX, AGY")
                 TeamCore.createMember(TeamCore.NewMember(
                     name = a.optString("name"), agent = agent, role = a.optString("role"), about = a.optString("about"),
                     model = a.optString("model"), effort = a.optString("effort"), soul = a.optString("soul"),
@@ -242,10 +239,6 @@ object TeamAdminTools {
             }
             "team_admin_import_memory" -> ai.antigem.data.teams.growth.Growth.importAgentMemory()
                 .fold({ TeamTools.text("Imported $it.\n" + TeamCore.files.readYou()) }, { TeamTools.refuse(it.message ?: "failed") })
-            "team_admin_jarvis_teams" -> TeamTools.text(ai.antigem.data.teams.JarvisTeams.overview())
-            "team_admin_jarvis_send" -> ai.antigem.data.teams.JarvisTeams.send(a.optString("to"), a.optString("text"),
-                a.optString("as").ifBlank { "task" } != "message", a.optString("title").ifBlank { null })
-                .fold({ TeamTools.text(it) }, { TeamTools.refuse(it.message ?: "failed") })
             "team_admin_routine_create" -> {
                 val m = find(a.optString("member")) ?: return TeamTools.refuse("No member ${a.optString("member")}")
                 val spec = ai.antigem.data.teams.timers.RoutineSchedule.fromWords(a.optString("when")) ?: return TeamTools.refuse("Can't read when")

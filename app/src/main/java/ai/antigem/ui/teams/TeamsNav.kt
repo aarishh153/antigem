@@ -100,10 +100,6 @@ object TeamsNav {
         closeMainChat()
         val cur = vm.currentConversation.value
         val agent = cur?.agent ?: vm.newChatAgent.value
-        if (agent == AgentKind.LOCAL) {
-            showUnsupportedAgent()
-            return false
-        }
         if (cur != null && cur.isEmptyDraft(vm.messages.value, vm.dmHandoff.value) && TeamCore.sessionIdOfNative(cur.id) == null) {
             TeamCore.linkEmptyChat(cur.id, m.id)
             return true

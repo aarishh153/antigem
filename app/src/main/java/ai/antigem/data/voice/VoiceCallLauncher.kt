@@ -125,7 +125,7 @@ object VoiceCallLauncher {
         ShortcutInfoCompat.Builder(context, SHORTCUT_ID)
             .setShortLabel(L.voice.callLauncher.voiceCall)
             .setLongLabel(L.voice.callLauncher.antigravityVoiceCall)
-            .setIcon(ai.antigem.data.homescreen.ShortcutIcons.icon(context, SHORTCUT_ID) ?: IconCompat.createWithResource(context, R.drawable.ic_shortcut_voice_call))
+            .setIcon(IconCompat.createWithResource(context, R.drawable.ic_shortcut_voice_call))
             .setIntent(Intent(context, VoiceCallLaunchActivity::class.java).setAction(ACTION_CALL))
             .build()
 
@@ -146,14 +146,9 @@ object VoiceCallLauncher {
             ShortcutManagerCompat.requestPinShortcut(context, info, null)
     }.getOrDefault(false)
 
-    /** "Add to home screen": the icon dialog first, then [pinShortcut]; [onFail] when the launcher can't add it. */
+    /** Pins the Voice call shortcut directly; calls [onFail] when the launcher can't add it. */
     fun askPin(context: Context, onFail: (Context) -> Unit) {
-        ai.antigem.data.homescreen.ShortcutIconPicker.ask(
-            context,
-            ai.antigem.data.homescreen.ShortcutIconPicker.Request(
-                SHORTCUT_ID, L.voice.callLauncher.voiceCall, { IconCompat.createWithResource(it, R.drawable.ic_shortcut_voice_call) }
-            ) { c -> if (!pinShortcut(c)) onFail(c) }
-        )
+        if (!pinShortcut(context)) onFail(context)
     }
 
     /** Android 13+ can add the Voice call tile to Quick Settings from the app (older ones: edit the tiles). */

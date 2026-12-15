@@ -3,12 +3,6 @@ package ai.antigem.data.attention
 import ai.antigem.R
 import ai.antigem.data.attention.AttentionHub.ChatState
 import ai.antigem.data.attention.AttentionHub.Item
-import ai.antigem.data.homescreen.HomeIcons
-import ai.antigem.data.homescreen.HomeLinks
-import ai.antigem.data.jarvis.JarvisController
-import ai.antigem.data.jarvis.JarvisManagers
-import ai.antigem.data.jarvis.JarvisPreferences
-import ai.antigem.data.jarvis.JarvisTasks
 import ai.antigem.i18n.L
 import ai.antigem.ui.chat.ChatViewModel
 import android.app.Application
@@ -24,10 +18,7 @@ import android.os.Vibrator
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,7 +32,7 @@ import kotlinx.coroutines.launch
  * - AntiGem in the background or the screen off: a notification, one per chat, updated in place and removed once it
  *   is answered anywhere (in the app, on the computer, from the notification).
  * Approvals get Approve / Deny and simple questions their options right in the notification (on Android 12+ they ask
- * to unlock first); finished chats get Reply. Jarvis' own chats and tasks are left to Jarvis.
+ * to unlock first); finished chats get Reply.
  *
  * Runs on [AttentionHub]'s thread and only when the feed changes.
  */
@@ -148,80 +139,6 @@ object AgentNotifier {
     /** "Working: <chat>" / "2 chats working" for the app's ongoing notification; null when no chat works. */
     val workingLine: StateFlow<String?> = _workingLine.asStateFlow()
 
-    // ------------------------------------------------------------------ for the pets
-
-    enum class PetCue { NEEDS_YOU, DONE, FAILED }
-
-    /** Something a pet reacts to: a chat (not the one on screen) needs the user, finished or failed. */
-    data class PetEvent(val cue: PetCue, val chatTitle: String)
-
-    private val _petEvents = MutableSharedFlow<PetEvent>(extraBufferCapacity = 4)
-    val petEvents: SharedFlow<PetEvent> = _petEvents.asSharedFlow()
-
-    private val _waitingChats = MutableStateFlow(0)
-    /** How many chats wait for the user (an approval or an answer): the pets' badge. Teams' Needs-you items count too. */
-    val waitingChats: StateFlow<Int> = _waitingChats.asStateFlow()
-    @Volatile private var genericWaiting = 0
-    @Volatile private var teamWaiting = 0
-
-    /** Teams (docs/teams/07-pets.md § 2): its Needs-you count joins the pet's badge. */
-    fun setTeamWaiting(n: Int) {
-        teamWaiting = n
-        _waitingChats.value = genericWaiting + teamWaiting
-    }
-
-    /** Teams' news for the pet (a reply or result for the user while the app is open, something that needs the user). */
-    fun teamPet(cue: PetCue, line: String) {
-        _petEvents.tryEmit(PetEvent(cue, line))
-    }
-
-    /**
-     * The chat a double-tap on the pet opens: the one waiting for the user the longest, else the one working that
-     * started last; null: none (open the app on the chat it shows).
-     */
-    fun bestChatToOpen(): Pair<String, ai.antigem.domain.model.AgentKind>? {
-        if (!started) return null
-        val chats = AttentionHub.chats.value.values.filter { eligible(it) }
-        val best = chats.filter { it.isWaiting }.minByOrNull { c -> c.waiting.minOf { it.since } }
-            ?: chats.filter { it.state == AttentionHub.WORKING }.maxByOrNull { it.started }
-        return best?.let { it.id to it.agent }
-    }
-
-    /** A chat in the pet's glance, with the title the chat list shows. */
-    data class GlanceChat(val chat: ChatState, val title: String)
-
-    /**
-     * The chats the pet's glance shows: waiting for the user (longest first), working (newest first), then finished
-     * in the last half hour (newest first); at most [max].
-     */
-    fun glanceChats(now: Map<String, ChatState>, max: Int = 6): List<GlanceChat> {
-        if (!started) return emptyList()
-        val recent = System.currentTimeMillis() - 30 * 60_000L
-        fun rank(c: ChatState) = when {
-            c.isWaiting -> 0
-            c.state == AttentionHub.WORKING -> 1
-            else -> 2
-        }
-        return now.values
-            .filter { c -> c.isWaiting || c.state == AttentionHub.WORKING || ((c.state == AttentionHub.DONE || c.state == AttentionHub.FAILED) && c.ended >= recent) }
-            .filter { eligible(it) }
-            .sortedWith(compareBy<ChatState>({ rank(it) }, { c ->
-                when (rank(c)) {
-                    0 -> c.waiting.minOf { it.since }
-                    1 -> -c.started
-                    else -> -c.ended
-                }
-            }))
-            .take(max)
-            .mapNotNull { c -> titleOf(c)?.let { GlanceChat(c, it) } }
-    }
-
-    private fun petCue(c: ChatState, cue: PetCue, visible: Boolean, open: String?) {
-        if (visible && c.id == open) return
-        val title = titleOf(c) ?: return
-        _petEvents.tryEmit(PetEvent(cue, title))
-    }
-
     // only touched on AttentionHub's thread
     private var prev: Map<String, ChatState> = emptyMap()
     private val announced = HashSet<String>()
@@ -269,8 +186,6 @@ object AgentNotifier {
         endSeen.keys.retainAll(now.keys)
         prev = now
         updateWorkingLine(now)
-        genericWaiting = now.values.count { it.isWaiting && eligible(it) }
-        _waitingChats.value = genericWaiting + teamWaiting
     }
 
     private fun key(chat: String, item: String) = chat + "\u0000" + item
@@ -288,7 +203,6 @@ object AgentNotifier {
         }
         if (!eligible(c)) return
         if (fresh.isNotEmpty() && fresh.first().since >= startedAt) {
-            petCue(c, PetCue.NEEDS_YOU, visible, open)
             // on any screen, even this chat's: the user may be reading something else while it waits
             if (_vibrateNeeds.value) buzzNeeds()
         }
@@ -319,7 +233,6 @@ object AgentNotifier {
         cancel(TAG_NEEDS + c.id)
         if (!eligible(c)) return
         val failed = c.state == AttentionHub.FAILED
-        petCue(c, if (failed) PetCue.FAILED else PetCue.DONE, visible, open)
         when {
             visible && c.id == open -> Unit
             visible -> if (bannerOn) showBanner(c, if (failed) BannerKind.FAILED else BannerKind.DONE, null)
@@ -343,10 +256,8 @@ object AgentNotifier {
         }
     }
 
-    /** A chat the user has in the chat list, not one Jarvis runs (Jarvis tells about its own). */
+    /** A chat the user has in the chat list (excluding hidden internal/Teams member chats). */
     private fun eligible(c: ChatState): Boolean {
-        if (JarvisPreferences.isJarvisChat(c.id) || JarvisTasks.isTask(c.id) || JarvisManagers.isTextManager(c.id)) return false
-        // a Teams member's chat: Teams tells the user itself (docs/teams/06-notifications.md)
         if (ai.antigem.data.agent.HiddenChats.isQuiet(c.id)) return false
         return titleOf(c) != null
     }
@@ -383,8 +294,12 @@ object AgentNotifier {
         }
     }
 
+    private val riskyBash = Regex(
+        "\\brm\\s|\\bsudo\\b|git\\s+push|git\\s+reset\\s+--hard|git\\s+clean|\\bmkfs|\\bdd\\s+if=|chmod\\s+-R|chown\\s|(curl|wget)[^|]*\\|\\s*(sh|bash)|:\\(\\)\\s*\\{|\\bpkill\\b|kill\\s+-9|drop\\s+table|npm\\s+publish|--force|\\bformat\\b|>\\s*/(dev|etc|usr)"
+    )
+
     /** A command that deletes, force-pushes and the like (approved only with the phone unlocked). */
-    private fun isRisky(item: Item) = item.tool in commandTools && JarvisController.bashRisk(item.text) == JarvisController.Risk.RISKY
+    private fun isRisky(item: Item) = item.tool in commandTools && riskyBash.containsMatchIn(item.text)
 
     private fun endedText(c: ChatState): String = when {
         c.state == AttentionHub.FAILED -> listOfNotNull(L.attention.notifier.stoppedWithError, c.error.takeIf { it.isNotBlank() }).joinToString(": ")
@@ -469,7 +384,7 @@ object AgentNotifier {
             .setSmallIcon(R.drawable.ic_notif_attention)
             .setContentTitle(title)
             .setContentText(text)
-            .setSubText(HomeIcons.agentLabel(c.agent))
+            .setSubText(c.agent.displayLabel())
             .setStyle(NotificationCompat.BigTextStyle().bigText(big))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -504,7 +419,7 @@ object AgentNotifier {
         val failed = c.state == AttentionHub.FAILED
         val text = endedText(c)
         val sub = listOfNotNull(
-            HomeIcons.agentLabel(c.agent),
+            c.agent.displayLabel(),
             duration(c)?.takeIf { !failed && c.final.isNotBlank() }?.let { L.attention.notifier.finishedInValue(it) }
         ).joinToString(" · ")
         val b = NotificationCompat.Builder(app, CH_DONE)
@@ -554,7 +469,7 @@ object AgentNotifier {
     private fun openIntent(chatId: String, agent: ai.antigem.domain.model.AgentKind): PendingIntent =
         PendingIntent.getActivity(
             app, ("open|$chatId").hashCode(),
-            HomeLinks.intent(app, HomeLinks.Target.Chat(agent, chatId)),
+            AppLaunchLinks.chatIntent(app, agent, chatId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 

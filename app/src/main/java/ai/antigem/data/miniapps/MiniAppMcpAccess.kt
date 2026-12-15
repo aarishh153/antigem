@@ -13,8 +13,8 @@ import org.json.JSONObject
  * Permission names: "mcp:<server>" (whole server, spec {} or {"readOnly": true}) and "mcp:<server>/<tool>" (one tool).
  */
 object MiniAppMcpAccess {
-    /** Never reachable from a mini app: installing plugins, voice control, building and scripting other mini apps. */
-    val BLOCKED = setOf("custom_plugin_developer_mcp", "webview_extension_developer_mcp", "jarvis_mcp", "mini_app_developer_mcp")
+    /** Never reachable from a mini app: installing plugins, building and scripting other mini apps. */
+    val BLOCKED = setOf("custom_plugin_developer_mcp", "webview_extension_developer_mcp", "mini_app_developer_mcp")
 
     /**
      * Servers that run commands, drive the phone or read what's in the browser. Every plugin server (extension_<id>)
@@ -25,7 +25,7 @@ object MiniAppMcpAccess {
         listOf("terminal", "android", "browser", "shell").any { server.contains(it) }
 
     /** Servers whose reading tools are harmless but whose writing tools change what every chat, agent or app shows. */
-    private val WRITE_GUARDED = setOf("language_mcp", "theme_mcp", "notes_mcp")
+    private val WRITE_GUARDED = setOf("language_mcp", "notes_mcp")
 
     /**
      * Never offered to a mini app, whatever its manifest says: the AI reply language is put into every chat's context,
@@ -43,7 +43,6 @@ object MiniAppMcpAccess {
     /** Built-in tools that only read (the built-in servers don't set readOnlyHint, and their schemas stay as agents know them). */
     private val READ_ONLY = mapOf(
         "notes_mcp" to setOf("notes_list", "notes_get"),
-        "theme_mcp" to setOf("theme_list", "theme_get", "theme_tokens", "theme_export"),
         "language_mcp" to setOf("language_list", "language_catalog", "language_sections", "language_missing", "language_get", "language_export"),
         "browser_mcp" to setOf("browser_list_tabs", "browser_read_page", "browser_find", "browser_get_page_text", "browser_get_console_logs", "browser_read_network"),
         "terminal_mcp" to setOf("terminal_list_sessions", "terminal_read_output"),

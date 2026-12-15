@@ -93,14 +93,6 @@ object EgmManager {
         val label: String get() = labelText()
     }
 
-    /** Who is the Elephant when /egm runs in a Jarvis chat. */
-    enum class Elephant(private val labelText: () -> String, private val descriptionText: () -> String) {
-        PLANNER_CHAT({ L.egm.manager.aSeparatePlannerChat }, { L.egm.manager.jarvisStartsAPlannerChatThat }),
-        JARVIS({ L.egm.manager.jarvisItself }, { L.egm.manager.jarvisBrainstormsAndWritesTheDesign });
-        val label: String get() = labelText()
-        val description: String get() = descriptionText()
-    }
-
     /** Where Install gets EGM from. */
     enum class Source(private val labelText: () -> String, private val descriptionText: () -> String) {
         RELEASE({ L.egm.manager.newestRelease }, { L.egm.manager.egmsPublishedReleaseCheckedAgainstIts }),
@@ -129,11 +121,9 @@ object EgmManager {
         val parallel: Int = 2,
         /** Where design documents and reports go, relative to the project (one folder per topic inside). */
         val artifactDir: String = DEFAULT_ARTIFACT_DIR,
-        val elephant: Elephant = Elephant.PLANNER_CHAT,
         /** What Install and Update download. */
         val source: Source = Source.RELEASE,
-        val chatTemplate: String = DEFAULT_CHAT_TEMPLATE,
-        val jarvisTemplate: String = DEFAULT_JARVIS_TEMPLATE
+        val chatTemplate: String = DEFAULT_CHAT_TEMPLATE
     )
 
     data class State(
@@ -485,8 +475,7 @@ object EgmManager {
         rounds = s.rounds.coerceIn(0, MAX_ROUNDS),
         parallel = s.parallel.coerceIn(1, MAX_PARALLEL),
         artifactDir = s.artifactDir.trim().trimEnd('/').ifBlank { DEFAULT_ARTIFACT_DIR },
-        chatTemplate = s.chatTemplate.ifBlank { DEFAULT_CHAT_TEMPLATE },
-        jarvisTemplate = s.jarvisTemplate.ifBlank { DEFAULT_JARVIS_TEMPLATE }
+        chatTemplate = s.chatTemplate.ifBlank { DEFAULT_CHAT_TEMPLATE }
     )
 
     private fun load(): Settings {
@@ -502,11 +491,9 @@ object EgmManager {
                 rounds = p.getInt("rounds", d.rounds),
                 parallel = p.getInt("parallel", d.parallel),
                 artifactDir = p.getString("artifact_dir", null) ?: d.artifactDir,
-                elephant = p.getString("elephant", null)?.let { runCatching { Elephant.valueOf(it) }.getOrNull() } ?: d.elephant,
                 source = p.getString("source", null)?.let { runCatching { Source.valueOf(it) }.getOrNull() } ?: d.source,
                 // A template the user never changed is not stored, so a newer app's default reaches them
-                chatTemplate = p.getString("chat_template", null) ?: d.chatTemplate,
-                jarvisTemplate = p.getString("jarvis_template", null) ?: d.jarvisTemplate
+                chatTemplate = p.getString("chat_template", null) ?: d.chatTemplate
             )
         )
     }
@@ -519,10 +506,8 @@ object EgmManager {
             putInt("rounds", s.rounds)
             putInt("parallel", s.parallel)
             putString("artifact_dir", s.artifactDir)
-            putString("elephant", s.elephant.name)
             putString("source", s.source.name)
             if (s.chatTemplate == DEFAULT_CHAT_TEMPLATE) remove("chat_template") else putString("chat_template", s.chatTemplate)
-            if (s.jarvisTemplate == DEFAULT_JARVIS_TEMPLATE) remove("jarvis_template") else putString("jarvis_template", s.jarvisTemplate)
         }.apply()
     }
 
@@ -545,15 +530,10 @@ object EgmManager {
 
     /**
      * The instructions [command] sends, with [args] (the rest of the message: the task, or the document for a review).
-     * [jarvis]: the message goes to a Jarvis chat, which manages the run with task chats instead of subagents.
      */
-    fun expansion(command: Command, args: String, jarvis: Boolean): String {
+    fun expansion(command: Command, args: String): String {
         val s = _settings.value
-        return if (jarvis) {
-            listOf(setupBlock(s), jarvisRunBlock(command, args, s), s.jarvisTemplate.trim()).joinToString("\n\n")
-        } else {
-            listOf(setupBlock(s), chatTaskBlock(command, args), s.chatTemplate.trim()).joinToString("\n\n")
-        }
+        return listOf(setupBlock(s), chatTaskBlock(command, args), s.chatTemplate.trim()).joinToString("\n\n")
     }
 
     private val root get() = rootDir.absolutePath
@@ -622,91 +602,10 @@ object EgmManager {
         Command.REVIEW -> "Run ${skill("egm-review")}. " + (if (args.isBlank()) "The user gave no document yet: ask for its path first." else "TargetFile: $args")
     }
 
-    /** The run's facts for Jarvis: the command, the Elephant, and the exact goals to start the planner and reviewers with. */
-    private fun jarvisRunBlock(command: Command, args: String, s: Settings): String = buildString {
-        appendLine("This is a Jarvis chat: you (Jarvis) manage this EGM run, and every Goldfish reviewer is a separate task chat that you start (not a subagent).")
-        val what = when (command) {
-            Command.FULL -> "the full EGM flow"
-            Command.LITE -> "EGM lite"
-            Command.REVIEW -> "an EGM review of a design document"
-        }
-        appendLine("- Command: $what. " + if (args.isBlank()) "The user gave no task or document yet: ask for it first." else "User's input: $args")
-        appendLine("- Phases (the mission steps): ${phases(command)}.")
-        appendLine("- Rules files the app wrote for this run: ${plannerFile.absolutePath} (the Elephant's rules) and ${goldfishFile.absolutePath} (the reviewers' rules).")
-        when (s.elephant) {
-            Elephant.PLANNER_CHAT -> {
-                appendLine("- Elephant: a separate planner task chat. Start it with jarvis_task_start(title = \"EGM planner\", project = the user's project, goal = the text in <planner_goal>, verbatim).")
-                appendLine("<planner_goal>")
-                appendLine("You are the EGM Elephant (planner) of a run that Jarvis manages. First read ${plannerFile.absolutePath} and follow it. ${plannerFlow(command, args)}")
-                appendLine("</planner_goal>")
-            }
-            Elephant.JARVIS -> {
-                appendLine("- Elephant: you, in this chat. Read ${plannerFile.absolutePath} and follow it yourself, with this flow: ${plannerFlow(command, args)}")
-                appendLine("  Where it says to reply GOLDFISH REQUEST, start those reviewers yourself (as below), save their reports, then go on. Talk to the user directly instead of through PHASE lines.")
-            }
-        }
-        appendLine("- Goldfish goal: one reviewer task per prompt file, with jarvis_task_start(title = \"Goldfish <reviewer>\", project = the same project, goal = the text in <goldfish_goal> with PROMPT_FILE replaced by that file's absolute path). Nothing else goes into the goal.")
-        appendLine("<goldfish_goal>")
-        appendLine("Read ${goldfishFile.absolutePath} first, then do the review described in PROMPT_FILE.")
-        appendLine("</goldfish_goal>")
-        append("- At most ${s.parallel} reviewer task(s) running at the same time.")
-    }
-
-    /** Writes the planner's and the reviewers' rules for Jarvis runs (they follow the settings). */
-    private fun writeAdapterFiles() {
-        adapterDir.mkdirs()
-        val s = _settings.value
-        plannerFile.writeText(plannerRules(s))
-        goldfishFile.writeText(GOLDFISH_RULES)
-    }
-
-    private fun plannerRules(s: Settings): String = """
-# EGM in AntiGem: the Elephant (planner) of a run that Jarvis manages
-
-Written by AntiGem from Settings → Agents → EGM and rewritten when those settings change.
-
-${setupBlock(s)}
-
-## You are the Elephant
-
-You keep the project context, work with the user (through Jarvis) and write the documents. Jarvis manages the run and starts every Goldfish reviewer as a separate, fresh chat.
-
-## Goldfish reviewers
-
-- Do not spawn subagents yourself (no Agent, Task, spawn_agent, invoke_subagent, subagent or task tool), and never review your own document in place of a Goldfish.
-- Whenever an EGM skill says to spawn a Goldfish or a subagent, write, for each reviewer, the exact prompt the skill says to pass into its own file: <EGM artifact directory>/goldfish/r<round>-<reviewer>.prompt.md, with absolute paths inside. Its first line: "Read $root/agents/<persona file> first and follow it." Then the prompt from the skill: the mode, the target document's absolute path and line range, the standard file, the context files. Nothing from your conversation: no summary, no opinions, no hints about what you think is wrong.
-- egm-lite's Goldfish (the spec review, the diff review) works the same way: the prompt file holds the whole reviewer prompt the skill describes (the checklist, the change list, the rubric), without a persona line.
-- Then end your turn with a reply whose first line is GOLDFISH REQUEST, followed by the prompt files, one absolute path per line, and stop. Jarvis answers GOLDFISH REPORTS with one report per prompt file (the same name ending in .report.md instead of .prompt.md). Read them all and continue the skill where you stopped: merge, deduplicate, write the stage report, resolve.
-
-## Talking to the user
-
-- The user does not watch this chat: Jarvis relays both ways. Ask one question at a time (with your question tool, or as plain text in your reply) and stop; the answer comes back word for word.
-- Start every reply with a line PHASE: <phase> (Brainstorm, Draft, Review, Fixes, Waiting for approval, Implement, Diff review or Done) so Jarvis can show it.
-- When the design is final, reply PHASE: Waiting for approval with the design document's path and what is still open, and stop. Change no project code until Jarvis sends APPROVED.
-""".trimStart()
-
-    private const val GOLDFISH_RULES = """# EGM Goldfish reviewer (AntiGem)
-
-You are a Goldfish: a fresh reviewer in the Elephant-Goldfish Model (EGM). You know nothing about the conversation that produced the document, and that is the point.
-
-- Your whole task is in the prompt file named in your message. Read it, then the persona file it names (if any), and follow them exactly. Read the files they name, and any project files you need to check facts.
-- Read-only: do not create, edit, move or delete files, and run no builds, installs, git commands or anything else that changes the project or the system.
-- Put your complete report in your reply; it is saved to a file for you. If a required file cannot be read, say the review is incomplete instead of giving a verdict.
-- Do not ask questions (nobody will answer them): state your assumptions in the report.
-- No small talk: findings only, in the format the persona or the prompt asks for.
-"""
-
     const val DEFAULT_CHAT_TEMPLATE = """How to run EGM in this chat:
 - You are the Elephant: you keep the project context, work with the user and write the documents.
-- Goldfish reviewers run in your own fresh-context subagent tool (Claude Code: Agent; Codex: spawn_agent; Antigravity: invoke_subagent; OpenCode: task; DeepSeek Harness: subagent, then wait_agent). For each reviewer spawn a general-purpose subagent and pass the prompt the skill gives, starting with "Read <EGM root>/agents/<persona file> first and follow it.", with absolute paths. Never pass a summary of this conversation, your opinions or hints about what you think is wrong.
+- Goldfish reviewers run in your own fresh-context subagent tool (Claude Code: Agent; Codex: spawn_agent; Antigravity: invoke_subagent). For each reviewer spawn a general-purpose subagent and pass the prompt the skill gives, starting with "Read <EGM root>/agents/<persona file> first and follow it.", with absolute paths. Never pass a summary of this conversation, your opinions or hints about what you think is wrong.
 - Tell every reviewer it is read-only (no file changes, no builds or commands that change anything) and must put its whole report in its reply. You write the report files.
-- If you have no fresh-context subagent tool, stop before any Goldfish step and tell the user: a review in this same chat is not a Goldfish review. They can type the same command in a Jarvis chat, where Jarvis starts every reviewer as a separate chat.
+- If you have no fresh-context subagent tool, stop before any Goldfish step and tell the user: a review in this same chat is not a Goldfish review.
 - Ask the user one question at a time (your question tool if you have one, else plain chat), as EGM says."""
-
-    const val DEFAULT_JARVIS_TEMPLATE = """How to manage this EGM run:
-1. Mission: start with jarvis_mission_set (goal = the user's task, done_when = what ends this command, steps = the phases above, one per line). Then save what you will need later with jarvis_mission_update(notes = …): the planner task id, the EGM artifact folder, the review round, and the two goal texts. The mission is repeated to you with every message, so these survive a long run. Mark each step doing / done as the phases change: that is what the user sees in the Jarvis tab.
-2. Elephant: when it is a planner chat, start it with the planner goal, verbatim. Relay its questions to the user and the user's answers back word for word (jarvis_task_reply, or jarvis_task_answer for its question cards); never add your own ideas about the design. Its replies start with PHASE: …; update the mission from them.
-3. GOLDFISH REQUEST (a list of prompt files from the planner): start one task per file with the Goldfish goal, at most the number of reviewers at once given above; start the next as one finishes. Add nothing to the goal: anything more from you spoils the fresh review. Do not wait or poll: the app tells you when a task ends. Then read its whole reply with jarvis_read_chat(id, role = "assistant", limit = 1, max_chars = 30000), save it unchanged next to the prompt file (the same name ending in .report.md instead of .prompt.md) and close the task with jarvis_task_close. When all are saved, send the planner GOLDFISH REPORTS and the report paths with jarvis_task_reply. If you cannot write files, send the reports' full text instead. If a reviewer failed, changed files or asked something, tell the user.
-4. Approval: when the planner says Waiting for approval, give the user the design document's path, what changed in review and what is still open, and ask: approve, change something, or one more review round (in a typed chat ask in your reply; by voice with jarvis_ask). Pass the answer on: APPROVED, or the user's changes word for word. Never let implementation start without the user's explicit approval.
-5. End: when the planner reports Done, mark the mission done and tell the user where the design, the reports and the changes are."""
 }

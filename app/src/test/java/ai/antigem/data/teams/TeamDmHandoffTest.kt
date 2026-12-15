@@ -1,6 +1,5 @@
 package ai.antigem.data.teams
 
-import ai.antigem.data.agent.opencode.OpenCodeTranscript
 import ai.antigem.data.teams.engine.EngineSession
 import ai.antigem.data.teams.run.TurnRunner
 import ai.antigem.domain.model.AgentKind
@@ -13,13 +12,11 @@ import ai.antigem.ui.chat.isEmptyDraft
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.*
 import org.junit.Test
 
 class TeamDmHandoffTest {
-    private val draft = Conversation(id = "draft", agent = AgentKind.OPENCODE)
+    private val draft = Conversation(id = "draft", agent = AgentKind.CLAUDE)
     private val prompt = ChatMessage("request", draft.id, MessageRole.USER, "Hello")
     private val pending = TeamDmHandoff(draft.agent, prompt, previousUserId = null)
     private val reply = ChatMessage("reply", "native", MessageRole.ASSISTANT, "Hi")
@@ -35,27 +32,6 @@ class TeamDmHandoffTest {
         val complete = listOf(preview.copy(id = "server"), reply)
         assertSame(complete, opened.display("native", complete))
         assertTrue(opened.confirmed("native", complete))
-    }
-
-    @Test fun openCodeReplacesAnEmptyInboxEventWithTheStoredPrompt() {
-        val transcript = OpenCodeTranscript("native")
-        val opened = pending.copy(nativeId = "native")
-        fun item(json: String) = Json.parseToJsonElement(json).jsonObject
-        transcript.apply("session.inbox.enqueued", item("""{"inboxID":"u","item":{"type":"user"}}"""))
-        val inbox = transcript.toChatMessages("native")
-        assertFalse(opened.confirmed("native", inbox))
-        assertEquals("Hello", opened.display("native", inbox).single().content)
-        assertEquals("", inbox.single().content)
-
-        val answer = item("""{"id":"a","type":"assistant","content":[{"type":"text","text":"Hi"}],"time":{"created":2,"completed":3}}""")
-        val user = item("""{"id":"u","type":"user","text":"Hello","time":{"created":1}}""")
-        transcript.loadHistory(listOf(answer), active = true)
-        assertEquals(listOf("Hello", "Hi"), opened.display("native", transcript.toChatMessages("native")).map { it.content })
-        transcript.loadHistory(listOf(answer, user), active = false)
-        val stored = transcript.toChatMessages("native")
-        assertTrue(opened.confirmed("native", stored))
-        assertSame(stored, opened.display("native", stored))
-        assertEquals(listOf("Hello", "Hi"), stored.map { it.content })
     }
 
     @Test fun delayedAcceptanceCannotOpenAfterNavigationOrReplacement() {
@@ -91,7 +67,7 @@ class TeamDmHandoffTest {
         assertSame(native, same.display(draft.id, native))
     }
 
-    private class DelayedSession : EngineSession(AgentKind.OPENCODE, "native") {
+    private class DelayedSession : EngineSession(AgentKind.CLAUDE, "native") {
         val started = CompletableDeferred<Unit>()
         val accepted = CompletableDeferred<Unit>()
         var sent = false

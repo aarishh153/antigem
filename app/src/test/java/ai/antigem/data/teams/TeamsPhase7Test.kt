@@ -13,7 +13,7 @@ class TeamsPhase7Test {
     private val plan = TeamPlan(
         teams = listOf(PlanTeam("Dev squad", "Builds features", "Maya", listOf("Maya", "Theo"), notes = "- Every API change gets a review")),
         members = listOf(
-            PlanMember("Maya", role = "Lead", soul = "You lead.\nShort updates.", agent = "CLAUDE", model = "haiku", look = MemberLook(pet = "GEMMY", colorSet = 2)),
+            PlanMember("Maya", role = "Lead", soul = "You lead.\nShort updates.", agent = "CLAUDE", model = "haiku", look = MemberLook(pet = "KITSU", colorSet = 2)),
             PlanMember("Theo", role = "Developer", soul = "You write code.", agent = "CODEX", self = "- I test first")
         ),
         routines = listOf(PlanRoutine("Maya", "Morning summary", "weekdays 09:00", "Summarise yesterday's work."))

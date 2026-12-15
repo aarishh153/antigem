@@ -172,7 +172,7 @@ private fun entriesOf(rows: List<ChatFeedItem>): List<PromptEntry> {
     return out
 }
 
-/** Codex and OpenCode load the newest part of a long chat: whether the chat on screen has older prompts not loaded. */
+/** Codex loads the newest part of a long chat: whether the chat on screen has older prompts not loaded. */
 private fun olderPromptsNotLoaded(): Boolean {
     // the screen has no rows yet for the chat's older messages (they come as the list is scrolled up)
     if (FeedWindow.current?.hasAbove == true) return true
@@ -180,8 +180,6 @@ private fun olderPromptsNotLoaded(): Boolean {
     val conv = vm.currentConversation.value ?: return false
     return when (conv.agent) {
         ai.antigem.domain.model.AgentKind.CODEX -> vm.codexBackend.hasOlderHistory(conv.id)
-        ai.antigem.domain.model.AgentKind.DSH -> vm.dshBackend.hasOlderHistory(conv.id)
-        ai.antigem.domain.model.AgentKind.OPENCODE -> vm.openCodeBackend.hasOlderHistory(conv.id)
         else -> false
     }
 }

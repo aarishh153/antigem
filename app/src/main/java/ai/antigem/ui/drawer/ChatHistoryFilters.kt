@@ -8,8 +8,6 @@ import ai.antigem.ui.components.LocalTalkBackOn
 import ai.antigem.ui.components.a11yMinTouchTarget
 import ai.antigem.ui.components.accent
 import ai.antigem.ui.components.label
-import ai.antigem.ui.jarvis.Cyan
-import ai.antigem.ui.jarvis.JarvisBotIcon
 import ai.antigem.ui.teams.TeamsAccent
 import ai.antigem.ui.teams.TeamsEmblemIcon
 import androidx.compose.foundation.background
@@ -46,10 +44,7 @@ import androidx.compose.ui.unit.dp
 internal fun ChatHistoryFilters(
     agents: List<AgentKind>,
     selectedAgent: AgentKind?,
-    jarvisEnabled: Boolean,
-    jarvisSelected: Boolean,
     onSelectAgent: (AgentKind?) -> Unit,
-    onSelectJarvis: () -> Unit,
     teamsEnabled: Boolean = false,
     teamsSelected: Boolean = false,
     teamsHasUnread: Boolean = false,
@@ -62,7 +57,7 @@ internal fun ChatHistoryFilters(
     ) {
         ChatFilterIcon(
             label = L.drawer.chatHistoryDrawer.allChats,
-            selected = !jarvisSelected && !teamsSelected && selectedAgent == null,
+            selected = !teamsSelected && selectedAgent == null,
             accent = ClaudeTerracotta,
             onClick = { onSelectAgent(null) }
         ) {
@@ -71,21 +66,11 @@ internal fun ChatHistoryFilters(
         agents.forEach { agent ->
             ChatFilterIcon(
                 label = agent.label(),
-                selected = !jarvisSelected && !teamsSelected && selectedAgent == agent,
+                selected = !teamsSelected && selectedAgent == agent,
                 accent = agent.accent(),
                 onClick = { onSelectAgent(agent) }
             ) { background ->
                 AgentLogo(agent, Modifier.size(19.dp), background = background)
-            }
-        }
-        if (jarvisEnabled) {
-            ChatFilterIcon(
-                label = L.common.jarvis,
-                selected = jarvisSelected,
-                accent = Cyan,
-                onClick = onSelectJarvis
-            ) {
-                JarvisBotIcon(19.dp)
             }
         }
         if (teamsEnabled) {

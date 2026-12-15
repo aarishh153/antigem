@@ -25,11 +25,11 @@ import org.json.JSONObject
 
 /**
  * What every agent chat needs the user for, without opening it: working, waiting for an approval or an answer,
- * finished or failed, the step it is on. Claude, OpenCode and Codex chats come from the bridge's attention feed (pushed
+ * finished or failed, the step it is on. Claude and Codex chats come from the bridge's attention feed (pushed
  * over the bridge socket the app keeps open anyway, only when something changes); Antigravity chats from the chat-list
  * stream the app already follows. Nothing here polls or reads a chat.
  *
- * [AgentNotifier] turns it into notifications and the in-app banner; the floating pet reads it too.
+ * [AgentNotifier] turns it into notifications and the in-app banner.
  */
 object AttentionHub {
     private const val TAG = "AttentionHub"
@@ -135,17 +135,13 @@ object AttentionHub {
 
     private fun agentOf(name: String): AgentKind? = when (name) {
         "claude" -> AgentKind.CLAUDE
-        "opencode" -> AgentKind.OPENCODE
         "codex" -> AgentKind.CODEX
-        "dsh" -> AgentKind.DSH
         else -> null
     }
 
     private fun bridgeName(agent: AgentKind) = when (agent) {
         AgentKind.CLAUDE -> "claude"
-        AgentKind.OPENCODE -> "opencode"
         AgentKind.CODEX -> "codex"
-        AgentKind.DSH -> "dsh"
         else -> ""
     }
 
@@ -246,13 +242,11 @@ object AttentionHub {
     // ------------------------------------------------------------------ acting on it
 
     /**
-     * The item can be answered without opening the chat ([action] approve / deny, a simple question's option, or a
-     * DeepSeek Harness plan review: approve, or deny = keep planning).
+     * Whether the item can be answered without opening the chat ([action] approve / deny, or a question option).
      */
     fun canAnswerOutside(c: ChatState, item: Item): Boolean = when (item.kind) {
         APPROVAL -> true
-        QUESTION -> (c.agent == AgentKind.CLAUDE || c.agent == AgentKind.DSH) && item.options.isNotEmpty()
-        PLAN -> c.agent == AgentKind.DSH
+        QUESTION -> c.agent == AgentKind.CLAUDE && item.options.isNotEmpty()
         else -> false
     }
 
@@ -301,10 +295,60 @@ object AttentionHub {
         return result
     }
 
+    private val replyClaude = java.util.concurrent.ConcurrentHashMap<String, ai.antigem.data.agent.claude.ClaudeChatBackend>()
+    private val replyCodex = java.util.concurrent.ConcurrentHashMap<String, ai.antigem.data.agent.codex.CodexChatBackend>()
+
     /** Sends [text] to the chat as the user's next message (the chat need not be open). */
-    suspend fun reply(chatId: String, text: String): Result<Unit> {
-        if (!ai.antigem.data.jarvis.JarvisController.isAttached) return Result.failure(IllegalStateException("Open AntiGem first."))
-        return ai.antigem.data.jarvis.JarvisDriver.send(chatId, text)
+    suspend fun reply(chatId: String, text: String): Result<Unit> = runCatching {
+        val vm = ai.antigem.ui.chat.ChatViewModelHolder.peek() ?: error("Open AntiGem first.")
+        val agent = _chats.value[chatId]?.agent
+            ?: vm.allConversations.value.firstOrNull { it.id == chatId }?.agent
+            ?: error("Unknown chat.")
+        val onScreen = vm.currentConversation.value?.id == chatId &&
+            vm.currentConversation.value?.agent == agent &&
+            vm.attachments.value.isEmpty()
+        when (agent) {
+            AgentKind.AGY -> if (onScreen) {
+                vm.agyBackend.sendMessage(text)
+            } else {
+                val enum = ai.antigem.data.remote.AgyHubClient.resolveModelEnum(vm.agyBackend.modelOfChat(chatId))
+                ai.antigem.data.remote.AgyHubClient().sendUserPrompt(chatId, text, enum).getOrThrow()
+            }
+            AgentKind.CLAUDE -> if (onScreen) {
+                vm.claudeBackend.sendMessage(text)
+            } else {
+                val app = vm.getApplication<android.app.Application>()
+                val fresh = !replyClaude.containsKey(chatId)
+                val b = replyClaude.getOrPut(chatId) {
+                    ai.antigem.data.agent.claude.ClaudeChatBackend(
+                        app, scope, ai.antigem.data.agent.ChatSessionStore(), vm.claudePrefs,
+                        ai.antigem.data.agent.claude.ClaudeBridgeClient()
+                    )
+                }
+                if (fresh || b.currentConversation.value?.id != chatId) {
+                    b.selectConversation(chatId)
+                    delay(900)
+                }
+                b.sendMessage(text)
+            }
+            AgentKind.CODEX -> if (onScreen) {
+                vm.codexBackend.sendMessage(text)
+            } else {
+                val app = vm.getApplication<android.app.Application>()
+                val fresh = !replyCodex.containsKey(chatId)
+                val b = replyCodex.getOrPut(chatId) {
+                    ai.antigem.data.agent.codex.CodexChatBackend(
+                        app, scope, ai.antigem.data.agent.ChatSessionStore(), vm.codexPrefs,
+                        ai.antigem.data.agent.codex.CodexBridgeClient(), rememberChoices = false
+                    ).also { it.start() }
+                }
+                if (fresh || b.currentConversation.value?.id != chatId) {
+                    b.selectConversation(chatId)
+                    delay(900)
+                }
+                b.sendMessage(text)
+            }
+        }
     }
 
     /** Opens the chat in AntiGem (the app is in front). */

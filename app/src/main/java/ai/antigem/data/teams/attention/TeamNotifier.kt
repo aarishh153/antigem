@@ -10,9 +10,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import ai.antigem.R
+import ai.antigem.data.attention.AppLaunchLinks
 import ai.antigem.data.attention.AttentionActionReceiver
 import ai.antigem.data.attention.AttentionHub
-import ai.antigem.data.homescreen.HomeLinks
 import ai.antigem.data.teams.ChatKind
 import ai.antigem.data.teams.Member
 import ai.antigem.data.teams.TeamChat
@@ -81,11 +81,8 @@ object TeamNotifier {
         val mode = TeamCore.company.value.notifyMode
         if (mode != "smart") return
         if (TeamCore.member(m.id)?.notify == "off") return
-        // the app is open: the chat's dot and the pet show it, never a system notification (06 § Being-there rule)
-        if (AttentionHub.appVisible.value) {
-            ai.antigem.data.attention.AgentNotifier.teamPet(ai.antigem.data.attention.AgentNotifier.PetCue.DONE, "${m.name}: ${text.take(60)}")
-            return
-        }
+        // the app is open: the chat's dot shows it, never a system notification (06 § Being-there rule)
+        if (AttentionHub.appVisible.value) return
         if (isQuiet()) { heldUpdates++; return }
         val app = runCatching { TeamCore.app }.getOrNull() ?: return
         val nm = NotificationManagerCompat.from(app)
@@ -107,7 +104,7 @@ object TeamNotifier {
         val me = Person.Builder().setName("You").build()
         val style = NotificationCompat.MessagingStyle(me).setConversationTitle(chat.title).setGroupConversation(chat.memberIds.size > 1)
         synchronized(list) { list.forEach { style.addMessage(it.text.take(500), it.at, Person.Builder().setName(it.name).build()) } }
-        val open = PendingIntent.getActivity(app, ("team|${chat.id}").hashCode(), HomeLinks.intent(app, HomeLinks.Target.TeamChat(chat.id)),
+        val open = PendingIntent.getActivity(app, ("team|${chat.id}").hashCode(), AppLaunchLinks.teamChatIntent(app, chat.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(app, CH_MESSAGES)
             .setSmallIcon(R.drawable.ic_home_check)
@@ -138,7 +135,7 @@ object TeamNotifier {
     }
 
     private fun postSummary(app: android.content.Context) {
-        val open = PendingIntent.getActivity(app, "team|summary".hashCode(), HomeLinks.intent(app, HomeLinks.Target.OpenPage(HomeLinks.Page.CHAT)),
+        val open = PendingIntent.getActivity(app, "team|summary".hashCode(), AppLaunchLinks.openChatPageIntent(app),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(app, CH_MESSAGES)
             .setSmallIcon(R.drawable.ic_home_check)
@@ -169,7 +166,6 @@ object TeamNotifier {
 
     fun onNeeds(item: ai.antigem.data.teams.safety.TeamNeeds.Item) {
         val name = item.memberId?.let { TeamCore.member(it)?.name } ?: L.teams.teamNotifier.teams
-        ai.antigem.data.attention.AgentNotifier.teamPet(ai.antigem.data.attention.AgentNotifier.PetCue.NEEDS_YOU, L.teams.teamNotifier.nameNeedsYou(name))
         if (TeamCore.company.value.notifyMode == "off") return
         if (AttentionHub.appVisible.value) return
         if (isQuiet() && !TeamCore.company.value.quiet.stillBlocked) { heldNeeds++; return }
@@ -177,7 +173,7 @@ object TeamNotifier {
         val nm = NotificationManagerCompat.from(app)
         if (!nm.areNotificationsEnabled()) return
         ensureChannel(app)
-        val open = PendingIntent.getActivity(app, ("needs|${item.id}").hashCode(), HomeLinks.intent(app, HomeLinks.Target.TeamNeeds),
+        val open = PendingIntent.getActivity(app, ("needs|${item.id}").hashCode(), AppLaunchLinks.teamNeedsIntent(app),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val what = when (item.kind) {
             "approval" -> L.teams.teamNotifier.nameWantsToRunValue(name, item.text.take(140))
@@ -208,7 +204,7 @@ object TeamNotifier {
     private fun postAwaySummary(app: android.content.Context) {
         if (!NotificationManagerCompat.from(app).areNotificationsEnabled()) return
         ensureChannel(app)
-        val open = PendingIntent.getActivity(app, "team|away".hashCode(), HomeLinks.intent(app, HomeLinks.Target.TeamNeeds),
+        val open = PendingIntent.getActivity(app, "team|away".hashCode(), AppLaunchLinks.teamNeedsIntent(app),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val text = listOfNotNull(heldUpdates.takeIf { it > 0 }?.let { L.teams.teamNotifier.countUpdates(it) }, heldNeeds.takeIf { it > 0 }?.let { L.teams.teamNotifier.valueNeedYou(it) }).joinToString(", ")
         val n = NotificationCompat.Builder(app, CH_MESSAGES)
@@ -253,7 +249,7 @@ object TeamNotifier {
         )
         if (parts.isEmpty() || !NotificationManagerCompat.from(app).areNotificationsEnabled()) return
         ensureChannel(app)
-        val open = PendingIntent.getActivity(app, "team|morning".hashCode(), HomeLinks.intent(app, HomeLinks.Target.TeamNeeds),
+        val open = PendingIntent.getActivity(app, "team|morning".hashCode(), AppLaunchLinks.teamNeedsIntent(app),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(app, CH_UPDATES)
             .setSmallIcon(R.drawable.ic_home_check)

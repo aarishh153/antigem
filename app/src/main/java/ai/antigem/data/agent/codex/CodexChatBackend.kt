@@ -6,13 +6,6 @@ import ai.antigem.data.agent.queue.QueueDelivery
 import ai.antigem.data.agent.AgentChatBackend
 import ai.antigem.data.agent.ChatSessionStore
 import ai.antigem.data.agent.claude.isBridgeUnreachable
-import ai.antigem.data.agent.opencode.a
-import ai.antigem.data.agent.opencode.bool
-import ai.antigem.data.agent.opencode.dbl
-import ai.antigem.data.agent.opencode.long
-import ai.antigem.data.agent.opencode.o
-import ai.antigem.data.agent.opencode.obj
-import ai.antigem.data.agent.opencode.str
 import ai.antigem.data.remote.McpDeviceId
 import ai.antigem.data.remote.dto.AskQuestionResponseItemDto
 import ai.antigem.domain.model.AgentKind
@@ -110,9 +103,9 @@ class CodexChatBackend(
     private val store: ChatSessionStore,
     val prefs: CodexPreferences,
     val client: CodexBridgeClient = CodexBridgeClient(),
-    /** Model and effort picked in this backend become the defaults for new chats (false for Jarvis' own chats). */
+    /** Model and effort picked in this backend become the defaults for new chats. */
     private val rememberChoices: Boolean = true,
-    /** Codex's questions are answered empty at once (a chat nobody looks at: Jarvis asks through jarvis_ask instead). */
+    /** When true, Codex questions are answered empty automatically (used by headless/Teams backends). */
     private val skipQuestions: Boolean = false,
     /** Big tool outputs of a loaded history come as previews, read whole when their card is opened (the chat screen's chats only). */
     private val toolPreviews: Boolean = false
@@ -1517,8 +1510,8 @@ class CodexChatBackend(
     }
 
     /**
-     * Starts a new chat and creates its thread right away (Jarvis and its tasks need the real id before the first
-     * message). [projectPath] null = the active project.
+     * Starts a new chat and creates its thread right away so the real id is available before the first message.
+     * [projectPath] null = the active project.
      */
     suspend fun createChatNow(projectPath: String? = null, modelId: String? = null): String {
         startNewChat()

@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
-import ai.antigem.data.jarvis.JarvisPreferences
 import ai.antigem.domain.model.AgentKind
 import ai.antigem.domain.model.Conversation
 import ai.antigem.ui.chat.ChatViewModel
@@ -25,7 +24,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Notices when a chat stops working: it was shown as running in the sidebar and no longer is (for a short settle time,
- * so a flicker between steps does not count). Gives a subtle vibration and publishes [events] for Jarvis' announcements.
+ * so a flicker between steps does not count). Gives a subtle vibration and publishes [events].
  */
 object ChatCompletionMonitor {
     // one thread: the monitor's state is only touched from here
@@ -98,9 +97,7 @@ object ChatCompletionMonitor {
     }
 
     private fun onFinished(c: Conversation) {
-        // Jarvis' own chat finishing is part of every voice exchange: no buzz and no announcement for it
-        if (JarvisPreferences.isJarvisChat(c.id)) return
-        // a Teams member's chat: no buzz, widget tick, memory sync or announcement (Teams has its own rules)
+        // a Teams member's chat: no buzz, widget tick, or memory sync (Teams has its own rules)
         if (HiddenChats.isQuiet(c.id)) return
         if (_vibrate.value) buzz()
         _events.tryEmit(c)

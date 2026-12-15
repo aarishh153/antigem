@@ -32,11 +32,8 @@ class AndroidLocalBridgeServer private constructor() {
         EXTENSION_DEVELOPER("custom_plugin_developer_mcp"),
         ANDROID("android_automation_mcp"),
         NOTES("notes_mcp"),
-        JARVIS("jarvis_mcp"),
-        THEME("theme_mcp"),
         LANGUAGE("language_mcp"),
-        MINI_APP_DEVELOPER("mini_app_developer_mcp"),
-        PET("pet_mcp")
+        MINI_APP_DEVELOPER("mini_app_developer_mcp")
     }
 
     companion object {
@@ -45,13 +42,8 @@ class AndroidLocalBridgeServer private constructor() {
         const val LEGACY_DEVELOPER_MCP_NAME = "webview_extension_developer_mcp"
         const val ANDROID_AUTOMATION_MCP_NAME = "android_automation_mcp"
         const val NOTES_MCP_NAME = "notes_mcp"
-        const val JARVIS_MCP_NAME = "jarvis_mcp"
-        const val THEME_MCP_NAME = "theme_mcp"
         const val LANGUAGE_MCP_NAME = "language_mcp"
-        const val PET_MCP_NAME = "pet_mcp"
         const val MINI_APP_DEVELOPER_MCP_NAME = "mini_app_developer_mcp"
-        /** network_mcp lives in the Network Interceptor engine (Go); /network forwards to it (NetcapManager). */
-        const val NETWORK_MCP_NAME = "network_mcp"
         fun isDeveloperMcpName(name: String) = name == DEVELOPER_MCP_NAME || name == LEGACY_DEVELOPER_MCP_NAME
         private const val TAG = "AndroidBridgeServer"
         private const val MAX_HEADER_BYTES = 64 * 1024
@@ -273,20 +265,12 @@ class AndroidLocalBridgeServer private constructor() {
                     path == "/google_flow" -> handleMcpHttp(McpEndpoint.GOOGLE_FLOW, method, body, out)
                     path == "/android" -> handleMcpHttp(McpEndpoint.ANDROID, method, body, out)
                     path == "/notes" -> handleMcpHttp(McpEndpoint.NOTES, method, body, out)
-                    path == "/jarvis" -> handleMcpHttp(McpEndpoint.JARVIS, method, body, out, headers["mcp-session-id"])
-                    path == "/theme" -> handleMcpHttp(McpEndpoint.THEME, method, body, out)
                     path == "/language" -> handleMcpHttp(McpEndpoint.LANGUAGE, method, body, out)
-                    path == "/pet" -> handleMcpHttp(McpEndpoint.PET, method, body, out)
                     path == "/mini_app_developer" -> handleMcpHttp(McpEndpoint.MINI_APP_DEVELOPER, method, body, out)
                     // Teams' member tools: /team (shared entry), /team/s/<token> (a member's own), /team/admin (debug builds)
                     path == "/team" || path.startsWith("/team/") -> {
                         val (code, text) = ai.antigem.data.teams.mcp.TeamMcp.handleHttp(path, method, body)
                         sendResponse(out, code, "application/json", text)
-                    }
-                    path == "/network" -> {
-                        val (code, type, text) = ai.antigem.data.netcap.NetcapManager.proxyMcp(ctx, method, body)
-                        if (code == 202 && text.isEmpty()) sendResponse(out, 202, "application/json", "")
-                        else sendResponse(out, code, type, text)
                     }
                     path == "/api/health" -> {
                         val res = JSONObject().apply {
@@ -319,7 +303,7 @@ class AndroidLocalBridgeServer private constructor() {
             if (out != null && req != null && !out.used) {
                 runCatching {
                     val path = req.rawPath.substringBefore("?")
-                    if (path == "/browser" || path == "/terminal" || path == "/google_flow" || path == "/extension_developer" || path == "/android" || path == "/notes" || path == "/jarvis" || path == "/theme" || path == "/mini_app_developer" || path == "/network" || path == "/team" || path.startsWith("/team/")) {
+                    if (path == "/browser" || path == "/terminal" || path == "/google_flow" || path == "/extension_developer" || path == "/android" || path == "/notes" || path == "/mini_app_developer" || path == "/team" || path.startsWith("/team/")) {
                         val id = runCatching { JSONObject(req.body).opt("id") }.getOrNull()
                         sendResponse(out, 200, "application/json", jsonRpcError(id, -32603, "Internal error: ${t.message ?: t.javaClass.simpleName}").toString())
                     } else {
@@ -341,20 +325,7 @@ class AndroidLocalBridgeServer private constructor() {
      * MCP over HTTP: a POSTed JSON-RPC request gets its response, notifications (no id) get 202 with no body, a
      * batch gets an array, and GET (the optional server-sent event stream) is not offered (405).
      */
-    /**
-     * Jarvis' endpoint gives every MCP connection its own session id (each agent process of a chat connects on its own),
-     * and passes it with each tool call as `_mcp_session`: Jarvis then knows which of its chats is calling, even when
-     * several work at once (see JarvisManagers.resolveCaller).
-     */
-    private fun withJarvisSession(req: JSONObject, endpoint: McpEndpoint, session: String?): JSONObject {
-        if (endpoint != McpEndpoint.JARVIS || session.isNullOrBlank() || req.optString("method") != "tools/call") return req
-        val params = req.optJSONObject("params") ?: return req
-        val args = params.optJSONObject("arguments") ?: JSONObject().also { params.put("arguments", it) }
-        args.put("_mcp_session", session)
-        return req
-    }
-
-    private suspend fun handleMcpHttp(endpoint: McpEndpoint, method: String, body: String, out: OutputStream, session: String? = null) {
+    private suspend fun handleMcpHttp(endpoint: McpEndpoint, method: String, body: String, out: OutputStream) {
         if (method != "POST") {
             sendResponse(out, 405, "application/json", jsonRpcError(null, -32600, "Use POST for MCP requests").toString(), allow = "POST, OPTIONS")
             return
@@ -374,7 +345,7 @@ class AndroidLocalBridgeServer private constructor() {
                     continue
                 }
                 if (!item.has("id")) continue
-                responses.put(runMcpRequest(withJarvisSession(item, endpoint, session), endpoint))
+                responses.put(runMcpRequest(item, endpoint))
             }
             if (responses.length() == 0) sendResponse(out, 202, "application/json", "")
             else sendResponse(out, 200, "application/json", responses.toString())
@@ -386,23 +357,20 @@ class AndroidLocalBridgeServer private constructor() {
             // a notification (e.g. notifications/initialized) has no id and gets no response
             !req.has("id") -> sendResponse(out, 202, "application/json", "")
             else -> {
-                // a new connection of Jarvis' endpoint gets its session id with the initialize answer
-                val newSession = if (endpoint == McpEndpoint.JARVIS && req.optString("method") == "initialize") java.util.UUID.randomUUID().toString() else null
-                val result = runMcpRequest(withJarvisSession(req, endpoint, session), endpoint).toString()
-                sendResponse(out, 200, "application/json", result, extraHeaders = newSession?.let { mapOf("Mcp-Session-Id" to it) }.orEmpty())
+                val result = runMcpRequest(req, endpoint).toString()
+                sendResponse(out, 200, "application/json", result)
             }
         }
     }
 
-    /** One JSON-RPC request; a failure becomes a JSON-RPC error instead of a dropped connection. */
     /**
      * Runs one MCP JSON-RPC request in-process for a mini app (no HTTP, no device ID handed out).
-     * Null when [serverName] is not one of this server's endpoints. Jarvis needs a session, so it is not offered.
+     * Null when [serverName] is not one of this server's endpoints.
      */
     suspend fun callMcpInProcess(context: Context, serverName: String, request: JSONObject): JSONObject? {
-        // Jarvis needs a session; the developer servers install plugins or script other apps: never for a mini app
+        // The developer servers install plugins or build other mini apps: never for a mini app
         val endpoint = McpEndpoint.entries.firstOrNull {
-            it.serverName == serverName && it != McpEndpoint.JARVIS && it != McpEndpoint.MINI_APP_DEVELOPER && it != McpEndpoint.EXTENSION_DEVELOPER
+            it.serverName == serverName && it != McpEndpoint.MINI_APP_DEVELOPER && it != McpEndpoint.EXTENSION_DEVELOPER
         } ?: return null
         if (appContext == null) start(context)
         return runMcpRequest(request, endpoint)
@@ -485,10 +453,7 @@ class AndroidLocalBridgeServer private constructor() {
                     put("protocolVersion", "2024-11-05")
                     if (endpoint == McpEndpoint.ANDROID) put("instructions", ai.antigem.data.automation.AndroidAutomation.instructions(appContext!!))
                     if (endpoint == McpEndpoint.NOTES) put("instructions", ai.antigem.data.notes.NotesMcp.INSTRUCTIONS)
-                    if (endpoint == McpEndpoint.JARVIS) put("instructions", ai.antigem.data.jarvis.JarvisMcp.INSTRUCTIONS)
-                    if (endpoint == McpEndpoint.THEME) put("instructions", ai.antigem.theme.ThemeMcp.INSTRUCTIONS)
                     if (endpoint == McpEndpoint.LANGUAGE) put("instructions", ai.antigem.i18n.LanguageMcp.INSTRUCTIONS)
-                    if (endpoint == McpEndpoint.PET) put("instructions", ai.antigem.ui.components.pet.pack.PetMcp.INSTRUCTIONS)
                     if (endpoint == McpEndpoint.MINI_APP_DEVELOPER) put("instructions", ai.antigem.ui.miniapps.MiniAppDevMcp.INSTRUCTIONS)
                     if (endpoint == McpEndpoint.BROWSER) put("instructions", ai.antigem.ui.browser.mcp.BrowserMcp.INSTRUCTIONS + (appContext?.let { ai.antigem.data.rea.ReaManager.browserMcpNote(it) } ?: ""))
                     if (endpoint == McpEndpoint.EXTENSION_DEVELOPER) put("instructions", "Start with webview_extension_docs. Read developer-mcp.md and the required API references, create a draft, write files, install or update, discover tools with webview_extension_test, and inspect logs to fix failures. No app source or manual ZIP handling is needed.")
@@ -541,10 +506,7 @@ class AndroidLocalBridgeServer private constructor() {
         if (endpoint == McpEndpoint.EXTENSION_DEVELOPER) return ai.antigem.ui.browser.WebViewExtensionDeveloper.tools(appContext!!)
         if (endpoint == McpEndpoint.ANDROID) return ai.antigem.data.automation.AndroidAutomation.tools(appContext!!)
         if (endpoint == McpEndpoint.NOTES) return ai.antigem.data.notes.NotesMcp.tools()
-        if (endpoint == McpEndpoint.JARVIS) return ai.antigem.data.jarvis.JarvisMcp.tools()
-        if (endpoint == McpEndpoint.THEME) return ai.antigem.theme.ThemeMcp.tools()
         if (endpoint == McpEndpoint.LANGUAGE) return ai.antigem.i18n.LanguageMcp.tools()
-        if (endpoint == McpEndpoint.PET) return ai.antigem.ui.components.pet.pack.PetMcp.tools()
         if (endpoint == McpEndpoint.MINI_APP_DEVELOPER) return ai.antigem.ui.miniapps.MiniAppDevMcp.tools()
         if (endpoint == McpEndpoint.BROWSER) return ai.antigem.ui.browser.mcp.BrowserMcp.tools()
         val tools = JSONArray()
@@ -654,10 +616,7 @@ class AndroidLocalBridgeServer private constructor() {
         if (toolName.startsWith("webview_extension_")) return ai.antigem.ui.browser.WebViewExtensionDeveloper.call(appContext!!, toolName, args)
         if (toolName.startsWith("android_")) return ai.antigem.data.automation.AndroidAutomation.call(appContext!!, toolName, args)
         if (toolName.startsWith("notes_")) return ai.antigem.data.notes.NotesMcp.call(appContext!!, toolName, args)
-        if (toolName.startsWith("jarvis_")) return ai.antigem.data.jarvis.JarvisMcp.call(appContext!!, toolName, args)
-        if (toolName.startsWith("theme_")) return ai.antigem.theme.ThemeMcp.call(toolName, args)
         if (toolName.startsWith("language_")) return ai.antigem.i18n.LanguageMcp.call(appContext!!, toolName, args)
-        if (toolName.startsWith("pet_")) return ai.antigem.ui.components.pet.pack.PetMcp.call(appContext!!, toolName, args)
         if (toolName.startsWith("miniapp_")) return ai.antigem.ui.miniapps.MiniAppDevMcp.call(appContext!!, toolName, args)
         if (toolName.startsWith("browser_")) return ai.antigem.ui.browser.mcp.BrowserMcp.call(appContext!!, toolName, args)
 

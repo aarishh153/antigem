@@ -934,7 +934,7 @@ backup_tar() {
             echo "./home/*"
             for f in .bash_history .zsh_history .zhistory .lesshst .viminfo .python_history .node_repl_history .wget-hsts \
                 .mysql_history .psql_history .sqlite_history .sudo_as_admin_successful \
-                .cache .local .config .npm .ssh .gnupg .claude .claude.json .codex .gemini .opencode .antigem .agy; do echo "./root/$f"; done
+                .cache .local .config .npm .ssh .gnupg .claude .claude.json .codex .gemini .antigem .agy; do echo "./root/$f"; done
             echo "./var/lib/apt/lists/*"
             echo "./var/cache/apt/*"
             echo "./var/log/*.log"

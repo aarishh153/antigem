@@ -254,7 +254,7 @@ func TestSaveDeleteAndValidation(t *testing.T) {
 
 func TestDeleteHistoryAndSearch(t *testing.T) {
 	m, project := setup(t)
-	_, err := m.Sync(SyncRequest{Project: project, Agent: "opencode", ChatID: "ses_abc123def456", Title: "Fix video", History: true, Turns: []Turn{
+	_, err := m.Sync(SyncRequest{Project: project, Agent: "codex", ChatID: "ses_abc123def456", Title: "Fix video", History: true, Turns: []Turn{
 		{Role: "user", Text: "the exoplayer freezes"}, {Role: "assistant", Text: "Fixed the exoplayer buffer size."},
 	}})
 	if err != nil {

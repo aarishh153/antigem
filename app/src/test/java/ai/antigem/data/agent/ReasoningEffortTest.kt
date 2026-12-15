@@ -5,13 +5,7 @@ import ai.antigem.data.agent.claude.ClaudeControlRequest
 import ai.antigem.data.agent.claude.ClaudeControlRequestBody
 import ai.antigem.data.agent.claude.ClaudeJson
 import ai.antigem.data.agent.codex.CodexChatBackend
-import ai.antigem.data.agent.dsh.DshChatBackend
-import ai.antigem.data.agent.dsh.DshTranscript
-import ai.antigem.data.agent.dsh.DshTranscript.ModelSelection
-import ai.antigem.data.agent.dsh.DshTranscriptPage
-import ai.antigem.data.agent.opencode.OpenCodeChatBackend
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -21,7 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Regression tests for reasoning effort & thinking controls across Codex, Claude Code, DSH and OpenCode. */
+/** Regression tests for reasoning effort & thinking controls across Codex and Claude Code. */
 class ReasoningEffortTest {
 
     // ---- Codex (issue #291)
@@ -74,78 +68,5 @@ class ReasoningEffortTest {
         // unrelated control requests still omit max_thinking_tokens (explicitNulls = false)
         val setModelJson = ClaudeJson.encodeToString(ClaudeControlRequest("r4", ClaudeControlRequestBody(subtype = "set_model", model = "sonnet")))
         assertFalse(setModelJson, setModelJson.contains("max_thinking_tokens"))
-    }
-
-    // ---- DeepSeek Harness (DSH)
-
-    @Test
-    fun dshAppliesWhenResettingEffortBackToDefault() {
-        val default = ModelSelection("p/m")
-        val high = default.copy(effort = "high")
-        assertTrue(DshChatBackend.shouldApplyChatModel(high, default))
-        assertFalse(DshChatBackend.shouldApplyChatModel(default, default))
-        assertFalse(DshChatBackend.shouldApplyChatModel(high, high))
-        assertTrue(DshChatBackend.shouldApplyChatModel(default.copy(effort = "low"), high))
-        assertTrue(DshChatBackend.shouldApplyChatModel(null, default))
-    }
-
-    @Test
-    fun dshRestoresPersistedModelAndEffortWithoutModelEventsInTail() {
-        val transcript = DshTranscript("session-a")
-        val prompt = Json.parseToJsonElement("""{"seq":41,"type":"user/message","data":{}}""").jsonObject
-        transcript.loadHistory(DshTranscriptPage(events = listOf(prompt), has_more = true), active = true)
-
-        val persisted = ModelSelection("provider/model", "high")
-        assertNull(transcript.modelSelection(null))
-        assertEquals(persisted, transcript.modelSelection(persisted))
-
-        val reset = Json.parseToJsonElement("""{"seq":42,"type":"model/selection","data":{"provider":"new","model":"model"}}""").jsonObject
-        transcript.apply(reset)
-        assertEquals(ModelSelection("new/model"), transcript.modelSelection(persisted))
-    }
-
-    // ---- OpenCode
-
-    @Test
-    fun openCodeNormalizesDefaultVariantToNull() {
-        assertNull(OpenCodeChatBackend.normalizeVariant(null))
-        assertNull(OpenCodeChatBackend.normalizeVariant(""))
-        assertNull(OpenCodeChatBackend.normalizeVariant("default"))
-        assertNull(OpenCodeChatBackend.normalizeVariant("Default"))
-        assertEquals("low", OpenCodeChatBackend.normalizeVariant("low"))
-        assertEquals("none", OpenCodeChatBackend.normalizeVariant("none"))
-        assertEquals("xhigh", OpenCodeChatBackend.normalizeVariant("xhigh"))
-    }
-
-    @Test
-    fun openCodeWatchdogDoesNotClobberRetryNotice() {
-        val waiting = "Waiting for the model to answer… 25 s"
-        val retry = "The provider is busy (retry 1/3): 429"
-        // Watchdog owns its own notice and may update/clear it
-        assertTrue(OpenCodeChatBackend.canShowWatchdogNotice(currentNotice = null, shownNotice = null))
-        assertTrue(OpenCodeChatBackend.canShowWatchdogNotice(currentNotice = waiting, shownNotice = waiting))
-        assertTrue(OpenCodeChatBackend.canClearWatchdogNotice(currentNotice = waiting, shownNotice = waiting))
-        // Once a real retry notice replaces it, watchdog must neither clear nor overwrite it
-        assertFalse(OpenCodeChatBackend.canClearWatchdogNotice(currentNotice = retry, shownNotice = waiting))
-        assertFalse(OpenCodeChatBackend.canShowWatchdogNotice(currentNotice = retry, shownNotice = waiting))
-        assertFalse(OpenCodeChatBackend.canShowWatchdogNotice(currentNotice = retry, shownNotice = null))
-    }
-
-    @Test
-    fun openCodeRestoresTheReplyModelWithoutRestartingItsSilenceClock() {
-        val live = OpenCodeChatBackend.ActiveTurn(10L, "running/model")
-        live.stepModelId = "running/model"
-        live.lastActivityAt = 15L
-        live.restoreModel("older/step", "next/model")
-        assertEquals("running/model", live.modelId)
-        assertEquals(15L, live.lastActivityAt)
-
-        val reopened = OpenCodeChatBackend.ActiveTurn(20L, null)
-        reopened.restoreModel("running/model", "next/model")
-        assertEquals("running/model", reopened.modelId)
-
-        val awaitingFirstStep = OpenCodeChatBackend.ActiveTurn(30L, "running/model")
-        awaitingFirstStep.restoreModel(null, "next/model")
-        assertEquals("running/model", awaitingFirstStep.modelId)
     }
 }

@@ -1,8 +1,11 @@
 package ai.antigem.ui.settings.search
 
-import ai.antigem.data.jarvis.JarvisMcp
+import ai.antigem.data.agent.ChatCompletionMonitor
+import ai.antigem.data.preferences.AuthPreferences
 import ai.antigem.i18n.L
+import ai.antigem.i18n.LanguageManager
 import ai.antigem.theme.ClaudeTerracotta
+import ai.antigem.ui.chat.ChatViewModelHolder
 import ai.antigem.ui.settings.SettingsSection
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -82,6 +85,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import ai.antigem.ui.components.LocalTalkBackOn
@@ -150,26 +154,18 @@ internal fun rememberSettingsSearchState(): SettingsSearchState {
 private fun topIcon(section: SettingsSection): Pair<ImageVector, Color> {
     val c = ai.antigem.theme.AppColors
     return when (section) {
-        SettingsSection.THEMES -> Icons.Outlined.Palette to c.accentPink
         SettingsSection.LANGUAGE -> Icons.Outlined.Translate to c.accentTeal
         SettingsSection.APPEARANCE -> Icons.Outlined.Tune to c.accentAlt
-        SettingsSection.PETS -> Icons.Outlined.Pets to c.accentPink
-        SettingsSection.HOME_SCREEN -> Icons.Outlined.Widgets to c.accentTeal
         SettingsSection.FILE_PICKER -> Icons.Outlined.FolderShared to c.warning
         SettingsSection.SERVERS -> Icons.Outlined.Dns to c.info
         SettingsSection.AGENTS -> Icons.Outlined.SmartToy to MaterialTheme.colorScheme.primary
         SettingsSection.ANTIGRAVITY -> Icons.Outlined.RocketLaunch to ai.antigem.theme.GeminiBlue
         SettingsSection.CLAUDE -> Icons.Outlined.AutoAwesome to ai.antigem.ui.components.ClaudeAccent
-        SettingsSection.OPENCODE -> Icons.Outlined.Code to ai.antigem.ui.components.OpenCodeAccent
         SettingsSection.CODEX -> Icons.Outlined.Terminal to ai.antigem.ui.components.CodexAccent
-        SettingsSection.DSH -> Icons.Outlined.Terminal to ai.antigem.ui.components.DshAccent
-        SettingsSection.LOCAL -> Icons.Outlined.Memory to ai.antigem.ui.components.LocalAccent
         SettingsSection.TEAMS -> Icons.Outlined.Groups to c.accentIndigo
-        SettingsSection.JARVIS -> Icons.Outlined.RecordVoiceOver to c.accentTeal
         SettingsSection.WEBVIEW_EXTENSIONS -> Icons.Outlined.Extension to c.accentAlt
         SettingsSection.SLASH_COMMANDS -> Icons.Outlined.Bolt to c.warning
         SettingsSection.TERMINAL -> Icons.Outlined.Terminal to c.accentIndigo
-        SettingsSection.NETWORK_INTERCEPTOR -> Icons.Outlined.NetworkCheck to c.accentTeal
         SettingsSection.BACKUPS -> Icons.Outlined.Backup to c.info
         SettingsSection.DATA_PROTECTION -> Icons.Outlined.Security to c.success
         SettingsSection.PROJECT_CHECKPOINTS -> Icons.Outlined.History to c.info
@@ -186,7 +182,6 @@ private fun topIcon(section: SettingsSection): Pair<ImageVector, Color> {
         SettingsSection.UPDATES -> Icons.Outlined.SystemUpdateAlt to c.info
         SettingsSection.TROUBLESHOOT -> Icons.Outlined.HealthAndSafety to c.warning
         SettingsSection.ABOUT -> Icons.Outlined.Info to c.accentAlt
-        SettingsSection.DONATE -> Icons.Outlined.FavoriteBorder to c.accentPink
         SettingsSection.DEVELOPER -> Icons.Outlined.DeveloperMode to c.accentIndigo
         else -> Icons.Outlined.Settings to MaterialTheme.colorScheme.primary
     }
@@ -481,7 +476,34 @@ private fun highlighted(text: String, ranges: List<IntRange>, color: Color): Ann
     }
 }
 
-/** A Jarvis setting's value for the result's right side: "On", "Dark", "1.2". */
+/** Live setting key's value for the result's right side: "On", "Dark", "1.2". */
+private fun searchSettingIsSwitch(key: String): Boolean = when (key) {
+    "group_agent_steps", "show_message_stats", "vibrate_when_chat_done" -> true
+    else -> false
+}
+
+private suspend fun searchSettingValue(context: Context, key: String): Any? = when (key) {
+    "theme_mode" -> AuthPreferences(context).getThemeModeSync()
+    "app_language" -> LanguageManager.currentId.let { id ->
+        LanguageManager.languages.firstOrNull { it.id == id }?.name ?: id
+    }
+    "chat_font_scale" -> AuthPreferences(context).chatFontScale.first()
+    "group_agent_steps" -> AuthPreferences(context).getGroupAgentStepsSync()
+    "group_steps_min" -> AuthPreferences(context).getGroupStepsMinSync()
+    "show_message_stats" -> AuthPreferences(context).getShowMessageStatsSync()
+    "vibrate_when_chat_done" -> ChatCompletionMonitor.vibrate.value
+    else -> null
+}
+
+private suspend fun setSearchSettingSwitch(context: Context, key: String, on: Boolean) {
+    val vm = ChatViewModelHolder.peek()
+    when (key) {
+        "group_agent_steps" -> if (vm != null) vm.setGroupAgentSteps(on) else AuthPreferences(context).saveGroupAgentSteps(on)
+        "show_message_stats" -> if (vm != null) vm.setShowMessageStats(on) else AuthPreferences(context).saveShowMessageStats(on)
+        "vibrate_when_chat_done" -> ChatCompletionMonitor.setVibrate(on)
+    }
+}
+
 private fun shownValue(v: Any?): String? = when (v) {
     null -> null
     is Boolean -> if (v) L.common.on else L.common.off
@@ -496,14 +518,15 @@ private fun shownValue(v: Any?): String? = when (v) {
 private fun ResultRow(hit: SettingsHit, showTop: Boolean, onOpen: (SettingsIndexEntry) -> Unit) {
     val e = hit.entry
     val onSurface = MaterialTheme.colorScheme.onSurface
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // the place under the card's page: "Chat alerts" (the whole path in Recently opened)
     val place = if (showTop) e.path else e.path.substringAfter(" › ", "")
-    val jarvis = e.jarvis
-    val isSwitch = remember(jarvis) { jarvis != null && runCatching { JarvisMcp.searchIsSwitch(jarvis) }.getOrDefault(false) }
+    val settingKey = e.jarvis
+    val isSwitch = remember(settingKey) { settingKey != null && searchSettingIsSwitch(settingKey) }
     var refresh by remember { mutableIntStateOf(0) }
-    val value by produceState<Any?>(null, jarvis, refresh) {
-        value = jarvis?.let { runCatching { JarvisMcp.searchValue(it) }.getOrNull() }
+    val value by produceState<Any?>(null, settingKey, refresh) {
+        value = settingKey?.let { runCatching { searchSettingValue(context, it) }.getOrNull() }
     }
     Row(
         // TalkBack: "double tap to open"; named so Back from its page can put TalkBack on it again
@@ -530,7 +553,7 @@ private fun ResultRow(hit: SettingsHit, showTop: Boolean, onOpen: (SettingsIndex
         when {
             isSwitch && v is Boolean -> Switch(
                 checked = v,
-                onCheckedChange = { on -> scope.launch { JarvisMcp.searchSet(jarvis!!, on.toString()); refresh++ } },
+                onCheckedChange = { on -> scope.launch { setSearchSettingSwitch(context, settingKey!!, on); refresh++ } },
                 // TalkBack: "Vibrate when a chat finishes, Switch, On" instead of a bare "Switch"
                 modifier = Modifier.semantics { contentDescription = e.title }
             )

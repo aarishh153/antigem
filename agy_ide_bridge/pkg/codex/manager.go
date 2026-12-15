@@ -180,7 +180,8 @@ type Manager struct {
 	provCache    *providersFile
 	catalogFresh map[string]bool   // provider id → its model catalog was written by this run
 	threadProv   map[string]string // thread id → custom provider id it runs on ("" = Codex's own provider)
-	// DescribeModels (set by main) fills in what a custom endpoint's model list leaves out, from the models.dev catalog.
+	catalog      catalogCache
+	// DescribeModels (optional override, e.g. tests) fills in what a custom endpoint's model list leaves out.
 	DescribeModels func(ctx context.Context, entries []map[string]interface{}) []ModelCaps
 }
 

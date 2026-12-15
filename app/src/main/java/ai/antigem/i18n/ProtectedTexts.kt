@@ -7,7 +7,7 @@ package ai.antigem.i18n
  * app) could otherwise make "Deny" say "Allow". No translation ships in the app, so these always show in English.
  *
  * The list holds every L key those screens use (taken from AgentApprovalPanel, UserConfirmHost, the Claude / AGY /
- * Codex / OpenCode approval items, MiniAppUi's permission, MCP-call and typed-confirm dialogs,
+ * Codex approval items, MiniAppUi's permission, MCP-call and typed-confirm dialogs,
  * MiniAppPermissions.describe and the texts passed to UserConfirm.ask). A new security screen adds its keys here.
  * Plain "Back", "Cancel" and "More" stay translatable: changing them can only lead to a refusal.
  */
@@ -84,8 +84,6 @@ object ProtectedTexts {
         "components.userConfirmHost.dontAllow",
         "i18n.languageMcp.anAgentOrAppWantsEvery",
         "i18n.languageMcp.changeTheAiReplyLanguage",
-        "jarvis.mcp.jarvisWantsToSwitchTheClaude",
-        "jarvis.mcp.letJarvisAskYouLess",
         "miniapps.miniAppPermissions.accesstextEverythingInYourSharedStorage",
         "miniapps.miniAppPermissions.accesstextItMayHoldLoginsOr",
         "miniapps.miniAppPermissions.allFiles",
@@ -131,10 +129,6 @@ object ProtectedTexts {
         "miniapps.miniAppUi.typeDangerPhraseToConfirm",
         "miniapps.miniAppUi.with",
         "miniapps.miniAppUi.youCanChangeTheseLaterIn",
-        "opencode.chatUi.alwaysAllowAction",
-        "opencode.chatUi.alwaysAllowValue",
-        "opencode.chatUi.opencodeRemembersThisForTheProject",
-        "opencode.chatUi.tellOpencodeWhatToDoInstead",
         // Private Space: what is deleted or replaced for good, and the recovery key warning
         "privateSpace.backup.merge",
         "privateSpace.backup.mergeHint",

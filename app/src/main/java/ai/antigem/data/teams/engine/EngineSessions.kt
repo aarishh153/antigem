@@ -2,8 +2,6 @@ package ai.antigem.data.teams.engine
 
 import ai.antigem.data.agent.claude.ClaudeChatBackend
 import ai.antigem.data.agent.codex.CodexChatBackend
-import ai.antigem.data.agent.dsh.DshChatBackend
-import ai.antigem.data.agent.opencode.OpenCodeChatBackend
 import ai.antigem.data.remote.AgyHubClient
 import ai.antigem.domain.model.AgentKind
 import ai.antigem.domain.model.ChatMessage
@@ -11,8 +9,8 @@ import ai.antigem.domain.model.MessageRole
 import ai.antigem.ui.chat.ChatViewModel
 
 /**
- * One member session on its agent (docs/teams/02-runtime.md § Sessions): a native chat driven without a screen, the
- * way Jarvis' task chats are (JarvisTasks), but owned by Teams. Each agent's backend instance is used only for this chat.
+ * One member session on its agent (docs/teams/02-runtime.md § Sessions): a native chat driven without a screen,
+ * owned by Teams. Each agent's backend instance is used only for this chat.
  */
 abstract class EngineSession(val agent: AgentKind, val nativeId: String) {
     /** Current native chat id (Codex provider switches rekey the thread to a new id). */
@@ -91,36 +89,6 @@ class CodexSession(val b: CodexChatBackend, id: String) : EngineSession(AgentKin
     override suspend fun send(text: String) = b.sendMessage(text)
     override suspend fun stop() = b.stopStreaming()
     override fun release() = b.stop()
-}
-
-class OpenCodeSession(val b: OpenCodeChatBackend, id: String) : EngineSession(AgentKind.OPENCODE, id) {
-    override fun snapshot(): Snapshot {
-        val msgs = b.messages.value
-        val running = b.isCurrentChatActivelyRunning.value
-        return Snapshot(running, b.pendingPermissions.value.isNotEmpty(), b.conversationError.value ?: errorCard(msgs, running), sigOf(msgs), msgs.size)
-    }
-    override suspend fun messages() = b.messages.value
-    override suspend fun send(text: String) = b.sendMessage(text)
-    override suspend fun sendForDisplay(text: String) = b.sendForDisplay(text)
-    override suspend fun stop() = b.stopStreaming()
-    override fun release() = b.stop()
-}
-
-class DshSession(val b: DshChatBackend, id: String) : EngineSession(AgentKind.DSH, id) {
-    override fun snapshot(): Snapshot {
-        val msgs = b.messages.value
-        val running = b.isCurrentChatActivelyRunning.value
-        return Snapshot(running, b.pendingApprovals.value.isNotEmpty(), b.conversationError.value ?: errorCard(msgs, running), sigOf(msgs), msgs.size)
-    }
-    override suspend fun messages() = b.messages.value
-    override suspend fun send(text: String) = b.sendMessage(text)
-    override suspend fun stop() = b.stopStreaming()
-    override fun release() = b.stop()
-    override fun approveTeamTools(): Boolean {
-        val mine = b.pendingApprovals.value.filter { !it.isQuestion && isTeamTool(it.toolName) }
-        mine.forEach { b.approve(it.key) }
-        return mine.isNotEmpty()
-    }
 }
 
 /** Antigravity: chats live in the hub; the app's AGY backend lists them, the hub holds their steps. */

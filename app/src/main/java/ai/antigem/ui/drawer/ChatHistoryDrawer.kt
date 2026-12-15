@@ -38,7 +38,6 @@ import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.outlined.AppShortcut
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.PushPin
@@ -131,9 +130,7 @@ fun ChatHistoryDrawer(
     onTerminateInstance: (String) -> Unit = {},
     onSearchQueryChange: (String) -> Unit = {},
     onOpenSettings: () -> Unit,
-    /** Opens the floating theme picker (a palette button next to Settings; hidden when null). */
-    onOpenThemes: (() -> Unit)? = null,
-    /** Connect to PC's button next to Themes (only while the feature is on; null hides it). */
+    /** Connect to PC's button next to Settings (only while the feature is on; null hides it). */
     pcButton: (@Composable () -> Unit)? = null,
     onLogin: () -> Unit = {},
     onLogout: () -> Unit = {},
@@ -145,11 +142,6 @@ fun ChatHistoryDrawer(
     /** Antigravity runs: its hub start-up and first sync drive the list's loading states. */
     agyEnabled: Boolean = true,
     claudeActions: ClaudeDrawerActions? = null,
-    /** Jarvis (voice mode) is on: the filter row gets a Jarvis chip listing Jarvis' hidden chats. */
-    jarvisEnabled: Boolean = false,
-    jarvisConversations: List<Conversation> = emptyList(),
-    /** Starts a Jarvis text chat (the command center) with that agent, or Jarvis' own agent for null. */
-    onNewJarvisChat: ((ai.antigem.domain.model.AgentKind?) -> Unit)? = null,
     enabledAgents: Set<ai.antigem.domain.model.AgentKind> = emptySet(),
     /** Teams is ready and has members or chats: adds the Teams filter icon and shows Group/Team chats in the list. */
     teamsEnabled: Boolean = false,
@@ -199,17 +191,14 @@ fun ChatHistoryDrawer(
         val base = if (enabledAgents.isNotEmpty()) enabledAgents else conversations.map { it.agent }.distinct().toSet()
         ai.antigem.domain.model.AgentKind.entries.filter { it in base }
     }
-    val showFilterBar = (visibleAgents.size + (if (jarvisEnabled) 1 else 0) + (if (teamsEnabled) 1 else 0)) > 1
+    val showFilterBar = (visibleAgents.size + (if (teamsEnabled) 1 else 0)) > 1
     if (agentFilter != null && agentFilter !in visibleAgents) agentFilter = null
-    var jarvisFilter by remember { mutableStateOf(false) }
-    if (!jarvisEnabled && jarvisFilter) jarvisFilter = false
     var teamsFilter by remember { mutableStateOf(false) }
     if (!teamsEnabled && teamsFilter) teamsFilter = false
-    val jarvisIds = remember(jarvisConversations) { jarvisConversations.map { it.id }.toSet() }
     val teamsHasUnread = remember(teamChatUnread) { teamChatUnread.values.any { it > 0 } }
-    // Group & Team chats shown in "All" and "Teams" tabs (hidden in per-agent / Jarvis / archive views)
-    val visibleTeamChats = remember(teamChats, searchQuery, agentFilter, jarvisFilter, teamsFilter, showArchived, teamsEnabled, pinnedIds) {
-        if (!teamsEnabled || showArchived || jarvisFilter || agentFilter != null) emptyList()
+    // Group & Team chats shown in "All" and "Teams" tabs (hidden in per-agent / archive views)
+    val visibleTeamChats = remember(teamChats, searchQuery, agentFilter, teamsFilter, showArchived, teamsEnabled, pinnedIds) {
+        if (!teamsEnabled || showArchived || agentFilter != null) emptyList()
         else teamChats
             .filter { it.kind != ai.antigem.data.teams.ChatKind.SIDE }
             .filter { ch ->
@@ -227,8 +216,8 @@ fun ChatHistoryDrawer(
     }
     var teamChatToDelete by remember { mutableStateOf<ai.antigem.data.teams.TeamChat?>(null) }
     // archived chats, sub-agent chats included when a parent up the chain is archived (they move with it)
-    val archivedIds = remember(conversations, jarvisConversations) {
-        val byId = (conversations + jarvisConversations).associateBy { it.id }
+    val archivedIds = remember(conversations) {
+        val byId = conversations.associateBy { it.id }
         fun isArchived(c: Conversation): Boolean {
             var cur: Conversation? = c
             var hops = 0
@@ -242,9 +231,8 @@ fun ChatHistoryDrawer(
         }
         byId.values.filter(::isArchived).map { it.id }.toSet()
     }
-    val filtered = remember(conversations, jarvisConversations, searchQuery, agentFilter, jarvisFilter, teamsFilter, showArchived, archivedIds) {
+    val filtered = remember(conversations, searchQuery, agentFilter, teamsFilter, showArchived, archivedIds) {
         val byAgent = (when {
-            jarvisFilter -> jarvisConversations
             teamsFilter -> conversations.filter { ai.antigem.data.teams.TeamCore.memberOfListedChat(it.id) != null }
             agentFilter != null -> conversations.filter { it.agent == agentFilter }
             else -> conversations
@@ -923,24 +911,15 @@ fun ChatHistoryDrawer(
                 ChatHistoryFilters(
                     agents = visibleAgents,
                     selectedAgent = agentFilter,
-                    jarvisEnabled = jarvisEnabled,
-                    jarvisSelected = jarvisFilter,
                     onSelectAgent = { agent ->
-                        jarvisFilter = false
                         teamsFilter = false
                         agentFilter = agent
-                    },
-                    onSelectJarvis = {
-                        agentFilter = null
-                        teamsFilter = false
-                        jarvisFilter = true
                     },
                     teamsEnabled = teamsEnabled,
                     teamsSelected = teamsFilter,
                     teamsHasUnread = teamsHasUnread,
                     onSelectTeams = {
                         agentFilter = null
-                        jarvisFilter = false
                         teamsFilter = true
                     }
                 )
@@ -978,11 +957,6 @@ fun ChatHistoryDrawer(
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
-            }
-
-            // the Jarvis tab: start a Jarvis text chat (a command center that leads teams of agents)
-            if (jarvisEnabled && jarvisFilter && onNewJarvisChat != null && !showArchived) {
-                JarvisNewChatRow(agents = visibleAgents, onNew = onNewJarvisChat)
             }
 
             // the Teams tab: start a new group chat, chat with a member, or open Teams Hub
@@ -1065,7 +1039,6 @@ fun ChatHistoryDrawer(
                             Text(
                                 text = if (searchQuery.isNotBlank()) L.drawer.chatHistoryDrawer.noValueChatsFoundMatchingSearchquery(if (showArchived) "archived " else "", searchQuery)
                                     else if (showArchived) L.drawer.chatHistoryDrawer.noArchivedChatsArchiveAChat
-                                    else if (jarvisFilter) L.drawer.chatHistoryDrawer.noJarvisChatsYetStartOne
                                     else if (teamsFilter) L.teams.drawer.noTeamChatsYet
                                     else L.drawer.chatHistoryDrawer.noRecentChats,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1131,7 +1104,6 @@ fun ChatHistoryDrawer(
 
                                                     ChatHistoryItemRow(
                                                         conv = conv,
-                                                        isJarvis = conv.id in jarvisIds,
                                                         isSelected = isSelected,
                                                         activeInst = activeInst,
                                                         isActivelyRunning = isActivelyRunning,
@@ -1341,7 +1313,6 @@ fun ChatHistoryDrawer(
 
                                         ChatHistoryItemRow(
                                             conv = conv,
-                                            isJarvis = conv.id in jarvisIds,
                                             isSelected = isSelected,
                                             activeInst = activeInst,
                                             isActivelyRunning = isActivelyRunning,
@@ -1439,23 +1410,6 @@ fun ChatHistoryDrawer(
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                         modifier = Modifier.padding(8.dp).size(20.dp)
                     )
-                }
-
-                // Themes: a floating picker over the sidebar and chat, to try themes and see them live
-                if (onOpenThemes != null) {
-                    Surface(
-                        onClick = onOpenThemes,
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.Transparent,
-                        modifier = Modifier.padding(end = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Palette,
-                            contentDescription = L.common.themes,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(8.dp).size(20.dp)
-                        )
-                    }
                 }
 
                 // Mini Apps: the grid of on-device apps in ~/mini-apps
@@ -1802,8 +1756,6 @@ private fun buildVisibleChatTree(
 private fun ChatHistoryItemRow(
     conv: Conversation,
     isSelected: Boolean,
-    /** A Jarvis chat uses Jarvis' robot face. */
-    isJarvis: Boolean = false,
     activeInst: ai.antigem.data.remote.AgyActiveInstance?,
     isActivelyRunning: Boolean,
     isScheduledOrBackground: Boolean,
@@ -1835,7 +1787,7 @@ private fun ChatHistoryItemRow(
     val hasActions = conversationHasActions(conv)
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     // a Teams member's chat (one the user opened): the member's face and name instead of the agent's chat icon
-    val member = if (isSubagent || isJarvis) null else ai.antigem.data.teams.TeamCore.memberOfListedChat(conv.id)
+    val member = if (isSubagent) null else ai.antigem.data.teams.TeamCore.memberOfListedChat(conv.id)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1877,10 +1829,7 @@ private fun ChatHistoryItemRow(
                     // a selected subagent keeps its agent's colour (white for Antigravity)
                     tint = if (!isSelected) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f) else when (conv.agent) {
                         ai.antigem.domain.model.AgentKind.CLAUDE -> ai.antigem.ui.components.ClaudeAccent
-                        ai.antigem.domain.model.AgentKind.OPENCODE -> ai.antigem.ui.components.OpenCodeAccent
                         ai.antigem.domain.model.AgentKind.CODEX -> ai.antigem.ui.components.CodexAccent
-                        ai.antigem.domain.model.AgentKind.LOCAL -> ai.antigem.ui.components.LocalAccent
-                        ai.antigem.domain.model.AgentKind.DSH -> ai.antigem.ui.components.DshAccent
                         else -> MaterialTheme.colorScheme.onSurface
                     },
                     modifier = Modifier.size(15.dp)
@@ -1900,7 +1849,6 @@ private fun ChatHistoryItemRow(
             Box(contentAlignment = Alignment.Center) {
                 when {
                     member != null -> ai.antigem.ui.teams.MemberFace(member, 19.dp)
-                    isJarvis -> ai.antigem.ui.jarvis.JarvisBotIcon(19.dp, ai.antigem.ui.jarvis.Cyan.copy(alpha = if (isSelected) 1f else 0.85f))
                     conv.isCloud -> Icon(
                         imageVector = Icons.Outlined.Cloud,
                         contentDescription = L.drawer.chatHistoryDrawer.cloudChat,
@@ -2113,7 +2061,7 @@ internal fun chatActionGroups(
     val context = LocalContext.current
     val snackbarHostState = ai.antigem.ui.components.LocalSnackbarHostState.current
     val isClaudeConv = conv.agent == ai.antigem.domain.model.AgentKind.CLAUDE
-    // Claude Code and OpenCode chats: renamed, exported and shared through claudeActions (routed by agent)
+    // Claude Code and Codex chats: renamed, exported and shared through claudeActions (routed by agent)
     val isAgentConv = conv.agent != ai.antigem.domain.model.AgentKind.AGY
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     fun action(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = muted, danger: Boolean = false, run: () -> Unit) =
@@ -2175,10 +2123,6 @@ internal fun chatActionGroups(
                     snackbarHostState = snackbarHostState
                 )
             }
-        })
-        // an icon on the home screen that opens this chat (Settings → Home screen has widgets too)
-        if (!conv.readOnly && conv.parentConversationId == null) add(action(Icons.Outlined.AppShortcut, L.common.addToHomeScreen) {
-            ai.antigem.data.homescreen.HomeShortcuts.pinChat(context, conv.id, conv.agent, conv.title)
         })
     }
     val more = buildList {
@@ -2916,40 +2860,6 @@ class ClaudeDrawerActions(
 )
 
 
-/**
- * The Jarvis tab's "New Jarvis chat" button. The chat opens like any new chat (pick the agent above the empty chat, the
- * model in the input bar); it only adds Jarvis' tools, guide and command strip.
- */
-@Composable
-private fun JarvisNewChatRow(
-    @Suppress("UNUSED_PARAMETER") agents: List<ai.antigem.domain.model.AgentKind>,
-    onNew: (ai.antigem.domain.model.AgentKind?) -> Unit
-) {
-    val accent = ai.antigem.ui.jarvis.Cyan
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(accent.copy(alpha = 0.09f))
-            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
-            .clickable { onNew(null) }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ai.antigem.ui.jarvis.JarvisBotIcon(26.dp, accent, animated = true)
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(L.drawer.chatHistoryDrawer.newJarvisChat, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-            Text(
-                L.drawer.chatHistoryDrawer.anyAgentAndModelGiveIt,
-                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), maxLines = 2
-            )
-        }
-        Icon(Icons.Filled.Add, contentDescription = L.drawer.chatHistoryDrawer.newJarvisChat, tint = accent)
-    }
-}
-
 private fun teamChatPinKey(chatId: String) = "teamchat_$chatId"
 
 private sealed interface DrawerDateEntry {
@@ -3001,7 +2911,7 @@ private fun mergedDateSections(
 }
 
 /**
- * The Teams filter tab's quick actions header (mirrors [JarvisNewChatRow]):
+ * The Teams filter tab's quick actions header:
  * primary card to start a new Group Chat, plus compact pills for Member DM & Teams Hub.
  */
 @Composable

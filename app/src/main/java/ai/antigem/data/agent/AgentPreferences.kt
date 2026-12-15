@@ -63,9 +63,7 @@ class AgentPreferences(context: Context) {
                 if (AgentKind.AGY !in enabled) append(" --no-hub")
                 else if (preferences.blockAgyTelemetry) append(" --no-telemetry")
                 if (AgentKind.CLAUDE !in enabled) append(" --no-claude")
-                if (AgentKind.OPENCODE !in enabled) append(" --no-opencode")
                 if (AgentKind.CODEX !in enabled) append(" --no-codex")
-                if (AgentKind.DSH !in enabled) append(" --no-dsh")
             }
         }
     }

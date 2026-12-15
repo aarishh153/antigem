@@ -27,9 +27,8 @@ class ChatBackupsTest {
 
     @Test
     fun agentsByFolder() {
-        val z = zipOf(".gemini/", ".gemini/antigravity-cli/conversations/a.db", ".claude.json", ".claude/projects/x/s.jsonl",
-            ".local/share/opencode/opencode.db", ".config/opencode/opencode.json")
-        assertEquals(setOf(Agent.AGY, Agent.CLAUDE, Agent.OPENCODE), ChatBackups.agentsIn(z))
+        val z = zipOf(".gemini/", ".gemini/antigravity-cli/conversations/a.db", ".claude.json", ".claude/projects/x/s.jsonl")
+        assertEquals(setOf(Agent.AGY, Agent.CLAUDE), ChatBackups.agentsIn(z))
         assertEquals(setOf(Agent.CODEX), ChatBackups.agentsIn(zipOf(".codex/sessions/r.jsonl")))
     }
 

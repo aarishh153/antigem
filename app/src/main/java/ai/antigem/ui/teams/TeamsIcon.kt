@@ -17,7 +17,7 @@ val TeamsAccent = Color(0xFFF59E0B)
 
 /**
  * Clean geometric Teams emblem: a crisp central figure flanked by two companion figures in a balanced
- * collaborative arc, designed to sit beside [ai.antigem.ui.components.AgentLogo] and JarvisBotIcon.
+ * collaborative arc, designed to sit beside [ai.antigem.ui.components.AgentLogo].
  */
 @Composable
 fun TeamsEmblemIcon(

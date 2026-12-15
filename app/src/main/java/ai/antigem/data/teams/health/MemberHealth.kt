@@ -31,7 +31,6 @@ object MemberHealth {
     fun check(vm: ChatViewModel, m: Member, work: Boolean = false, dm: Boolean = false): Status {
         val agent = m.agentKind
         val name = agentName(agent)
-        if (agent == AgentKind.LOCAL) return Status(false, "On-device chats can't be team members", Fix.NONE)
         if (agent !in vm.enabledAgents.value) return Status(false, "$name is turned off", Fix.TURN_ON_AGENT)
         if (!dm) ai.antigem.data.teams.TeamCore.blockedReason(m.id)?.let { why -> return Status(false, why, Fix.PICK_MODEL) }
         when (agent) {
@@ -42,10 +41,7 @@ object MemberHealth {
             }
             // signed out of ChatGPT is checked below, once the model is known (a custom provider's model still works)
             AgentKind.CODEX -> vm.codexBackend.state.value.let { if (it.isBlocking && it != CodexState.SIGNED_OUT) return Status(false, "Codex: ${it.label}", fixOf(it.label)) }
-            AgentKind.OPENCODE -> vm.openCodeBackend.state.value.let { if (it.isBlocking) return Status(false, "OpenCode: ${it.label}", fixOf(it.label)) }
-            AgentKind.DSH -> vm.dshBackend.state.value.let { if (it.isBlocking) return Status(false, "DeepSeek Harness: ${it.label}", fixOf(it.label)) }
             AgentKind.AGY -> if (!vm.systemConnectionState.value.isHubOnline) return Status(false, "Antigravity is not reachable", Fix.OPEN_TROUBLESHOOT)
-            AgentKind.LOCAL -> {}
         }
         // The normal DM picker can also select provider models outside the curated member list.
         val st = if (dm) Status(true, model = m.talk.model, effort = m.talk.effort) else pickModel(vm, m, agent, work)
@@ -71,20 +67,16 @@ object MemberHealth {
 
     fun modelsOf(vm: ChatViewModel, agent: AgentKind): List<AiModel> = when (agent) {
         AgentKind.CLAUDE -> vm.claudeBackend.availableModels.value
-        AgentKind.OPENCODE -> vm.openCodeBackend.availableModels.value
         AgentKind.CODEX -> vm.codexBackend.availableModels.value
-        AgentKind.DSH -> vm.dshBackend.availableModels.value
         AgentKind.AGY -> vm.agyBackend.enabledModels.value
-        AgentKind.LOCAL -> emptyList()
     }
 
-    /** The thinking levels the agent offers for [model] (empty: none to choose, e.g. Antigravity and OpenCode). */
+    /** The thinking levels the agent offers for [model] (empty: none to choose, e.g. Antigravity). */
     fun effortLevels(vm: ChatViewModel, agent: AgentKind, model: String): List<String> = when (agent) {
         AgentKind.CLAUDE -> vm.claudeBackend.modelInfos.value.find { it.value == model }?.supportedEffortLevels.orEmpty()
             .ifEmpty { listOf("low", "medium", "high", "xhigh", "max") }
         AgentKind.CODEX -> vm.codexBackend.effortsOf(model).ifEmpty { listOf("minimal", "low", "medium", "high", "xhigh") }
-        AgentKind.DSH -> vm.dshBackend.effortsOf(model)
-        else -> emptyList()
+        AgentKind.AGY -> emptyList()
     }
 
     /** The member's thinking level if the model offers it, else the nearest offered one ("" = the model's default). */
@@ -93,8 +85,7 @@ object MemberHealth {
         val levels = when (agent) {
             AgentKind.CLAUDE -> vm.claudeBackend.modelInfos.value.find { it.value == model }?.supportedEffortLevels.orEmpty()
             AgentKind.CODEX -> vm.codexBackend.effortsOf(model)
-            AgentKind.DSH -> vm.dshBackend.effortsOf(model)
-            else -> return ""
+            AgentKind.AGY -> return ""
         }
         if (levels.isEmpty() || wanted in levels) return wanted
         val order = listOf("none", "minimal", "low", "medium", "high", "xhigh", "max")
@@ -102,14 +93,7 @@ object MemberHealth {
         return levels.minByOrNull { kotlin.math.abs(order.indexOf(it) - w) } ?: ""
     }
 
-    fun agentName(agent: AgentKind) = when (agent) {
-        AgentKind.CLAUDE -> "Claude Code"
-        AgentKind.CODEX -> "Codex"
-        AgentKind.OPENCODE -> "OpenCode"
-        AgentKind.AGY -> "Antigravity"
-        AgentKind.DSH -> "DeepSeek Harness"
-        AgentKind.LOCAL -> "On-device"
-    }
+    fun agentName(agent: AgentKind) = agent.displayLabel()
 
     private fun fixOf(label: String): Fix {
         val l = label.lowercase()

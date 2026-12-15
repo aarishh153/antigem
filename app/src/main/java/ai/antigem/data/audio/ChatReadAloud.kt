@@ -1,7 +1,5 @@
 package ai.antigem.data.audio
 
-import ai.antigem.data.jarvis.JarvisText
-import ai.antigem.data.jarvis.JarvisVoice
 import ai.antigem.i18n.L
 import ai.antigem.ui.components.MemoryBlocks
 import android.content.Context
@@ -58,9 +56,6 @@ data class ReadAloudState(
 
 /**
  * On-demand Read Aloud for chat replies and selected text, backed by Android's system default [TextToSpeech].
- *
- * Kept separate from [JarvisVoice] so reading a reply never activates Jarvis's orb or microphone state machine,
- * while stopping Jarvis first if Jarvis happens to be speaking.
  *
  * Android's [TextToSpeech] has no native pause/resume; this splits cleaned text into sentences and tracks the
  * active sentence + character offset via [UtteranceProgressListener.onRangeStart] (API 26+; sentence start on
@@ -187,7 +182,6 @@ object ChatReadAloud {
                 preview = segments.getOrNull(currentSegmentIndex)?.text ?: cur.preview
             )
         }
-        JarvisVoice.stop()
         requestAudioFocus()
         runOnMain { startSpeakingOnMain(token) }
     }
@@ -258,7 +252,6 @@ object ChatReadAloud {
             }
         }
         if (tokenToSpeak != null) {
-            JarvisVoice.stop()
             requestAudioFocus()
             runOnMain { startSpeakingOnMain(tokenToSpeak) }
         } else {
@@ -359,7 +352,6 @@ object ChatReadAloud {
                 return@launch
             }
             if (!proceed) return@launch
-            JarvisVoice.stop()
             requestAudioFocus()
             runOnMain { startSpeakingOnMain(token) }
         }
@@ -794,7 +786,7 @@ object ChatReadAloud {
     internal fun cleanMessageForSpeech(raw: String): String {
         if (raw.isBlank()) return ""
         var s = MemoryBlocks.strip(raw)
-        s = JarvisText.report(s)
+        s = ReplyText.report(s)
         if (s.isBlank()) return ""
 
         s = fencedBacktick.replace(s, "\n")

@@ -49,7 +49,6 @@ import ai.antigem.data.teams.TeamCore
 import ai.antigem.data.teams.health.MemberHealth
 import ai.antigem.domain.model.AgentKind
 import ai.antigem.ui.chat.ChatViewModel
-import ai.antigem.ui.components.pet.PetKind
 import ai.antigem.i18n.L
 import ai.antigem.ui.components.mergedIntoRow
 import ai.antigem.ui.components.toggleRowSemantics
@@ -71,7 +70,7 @@ fun MemberEditor(vm: ChatViewModel, memberId: String?, onDone: (createdId: Strin
     val members by TeamCore.members.collectAsState()
     val old = members.firstOrNull { it.id == memberId }
     val enabled by vm.enabledAgents.collectAsState()
-    val agents = AgentKind.entries.filter { it != AgentKind.LOCAL && it in enabled }
+    val agents = AgentKind.entries.filter { it in enabled }
     var name by remember { mutableStateOf(old?.name.orEmpty()) }
     var role by remember { mutableStateOf(old?.role.orEmpty()) }
     var about by remember { mutableStateOf(old?.about.orEmpty()) }
@@ -83,7 +82,7 @@ fun MemberEditor(vm: ChatViewModel, memberId: String?, onDone: (createdId: Strin
     var workEffort by remember { mutableStateOf(old?.work?.effort.orEmpty()) }
     var access by remember { mutableStateOf(old?.access ?: Access.EDIT) }
     var folder by remember { mutableStateOf(old?.folder.orEmpty()) }
-    var look by remember { mutableStateOf(old?.look ?: MemberLook(pet = MEMBER_PETS[members.size % MEMBER_PETS.size].name, colorSet = members.size % 4)) }
+    var look by remember { mutableStateOf(old?.look ?: MemberLook(kind = "emoji", emoji = MEMBER_AVATARS[members.size % MEMBER_AVATARS.size], colorSet = members.size % 4)) }
     var soul by remember { mutableStateOf(memberId?.let { TeamCore.readFile(it, "SOUL.md") }.orEmpty()) }
     var advanced by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -116,15 +115,15 @@ fun MemberEditor(vm: ChatViewModel, memberId: String?, onDone: (createdId: Strin
             OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(L.teams.memberEditor.nameOneWord) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Label(L.teams.memberEditor.face)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MEMBER_PETS.forEach { k ->
-                    val selected = look.kind == "pet" && look.pet == k.name
+                MEMBER_AVATARS.forEach { avatar ->
+                    val selected = look.emoji == avatar || (look.emoji.isBlank() && MEMBER_AVATARS.first() == avatar)
                     Box(
                         Modifier.size(52.dp).clip(CircleShape)
                             .border(if (selected) 3.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
-                            .selectable(selected = selected, role = Role.RadioButton) { look = look.copy(kind = "pet", pet = k.name) },
+                            .selectable(selected = selected, role = Role.RadioButton) { look = look.copy(kind = "emoji", emoji = avatar, pet = "") },
                         contentAlignment = Alignment.Center
                     ) {
-                        FaceArt(MemberLook(kind = "pet", pet = k.name, colorSet = look.colorSet), if (selected) 50.dp else 40.dp, name)
+                        FaceArt(MemberLook(kind = "emoji", emoji = avatar, colorSet = look.colorSet), if (selected) 50.dp else 40.dp, name)
                     }
                 }
             }

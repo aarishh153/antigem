@@ -80,8 +80,4 @@ object Policy {
         "Bash(npm publish:*)", "Bash(pnpm publish:*)", "Bash(yarn publish:*)", "Bash(cargo publish:*)", "Bash(docker push:*)",
         "Bash(ssh:*)", "Bash(scp:*)", "Bash(rsync:*)", "Bash(kubectl apply:*)", "Bash(terraform apply:*)"
     )
-
-    /** OpenCode: shell commands that ask (last matching rule wins, so these come after the allow rules). */
-    val OPENCODE_ASK_PREFIXES = listOf("git push", "gh pr create", "gh pr merge", "gh issue create", "npm publish", "pnpm publish",
-        "cargo publish", "docker push", "ssh", "scp", "rsync", "kubectl apply", "terraform apply")
 }

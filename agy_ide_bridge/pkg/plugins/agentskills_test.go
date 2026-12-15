@@ -254,11 +254,11 @@ func TestInstallRootSkillAndNoSkills(t *testing.T) {
 		"o/one-skill": {"SKILL.md": skillMD("Grill Me", "Ask hard questions"), "README.md": "x"},
 		"o/empty":     {"README.md": "x"},
 	})
-	installed, _, err := a.install("opencode", "o/one-skill", nil, false)
+	installed, _, err := a.install("agy", "o/one-skill", nil, false)
 	if err != nil || !reflect.DeepEqual(installed, []string{"Grill-Me"}) {
 		t.Fatalf("root skill: %v %v", installed, err)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".config", "opencode", "skills", "Grill-Me", skillFile)); err != nil {
+	if _, err := os.Stat(filepath.Join(home, ".gemini", "antigravity", "skills", "Grill-Me", skillFile)); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := a.install("codex", "o/empty", nil, false); err == nil || !strings.Contains(err.Error(), "No skills") {

@@ -10,11 +10,6 @@ import ai.antigem.data.agent.codex.CodexBridgeClient
 import ai.antigem.data.agent.codex.CodexChatBackend
 import ai.antigem.data.agent.codex.CodexState
 import ai.antigem.data.agent.codex.codexProviderOf
-import ai.antigem.data.agent.dsh.DshBridgeClient
-import ai.antigem.data.agent.dsh.DshChatBackend
-import ai.antigem.data.agent.dsh.DshMcpServer
-import ai.antigem.data.agent.opencode.OpenCodeBridgeClient
-import ai.antigem.data.agent.opencode.OpenCodeChatBackend
 import ai.antigem.data.remote.AgyHubClient
 import ai.antigem.data.remote.AndroidLocalBridgeServer
 import ai.antigem.data.remote.LocalServerAuth
@@ -37,8 +32,8 @@ import kotlinx.serialization.json.put
 
 /**
  * Starts and re-attaches member sessions on every agent, each with the member's setup (docs/teams/02-runtime.md § Engine
- * adapters): persona, its own `team_mcp` identity, tool limits. Uses the agents' own chat backends without a screen, like
- * Jarvis' task chats, but never touches the user's defaults (choices are not remembered).
+ * adapters): persona, its own `team_mcp` identity, tool limits. Uses the agents' own chat backends without a screen,
+ * and never touches the user's defaults (choices are not remembered).
  */
 class EngineRunner(private val app: Application, private val scope: CoroutineScope, private val vm: ChatViewModel) {
 
@@ -46,7 +41,7 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
     data class Setup(
         /** Changes whenever anything below changes (persona, access, model or effort). */
         val key: String,
-        /** Our session id (`team_mcp` identity and OpenCode's agent name). */
+        /** Our session id (`team_mcp` identity). */
         val sessionId: String,
         val persona: String,
         /** `<sessionId>.<mac>` for `/team/s/<token>` or the `me` argument. */
@@ -70,7 +65,6 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
                 val steps = hub.getCascadeTrajectorySteps(id).getOrThrow()
                 consume(TrajectoryEngine().ingestStepsDirect(steps, id))
             }
-            AgentKind.LOCAL -> error("Unsupported Teams agent")
             else -> vm.memoryPages(Conversation(id = id, agent = session.agent), false, consume)
         }
     }
@@ -109,29 +103,6 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
             s.effort.takeIf { it.isNotBlank() }?.let { b.selectEffort(it) }
             CodexSession(b, id).apply { appliedModel = targetModel; appliedEffort = s.effort; appliedPersonaKey = s.personaKey }
         }
-        AgentKind.OPENCODE -> {
-            val b = newOpenCode()
-            if (b.state.value.isBlocking) b.refreshStatus()
-            if (b.state.value.isBlocking) { b.stop(); error("OpenCode is not available: ${b.state.value.label}") }
-            try { applyOpenCodeAgent(s) } catch (e: Throwable) { b.stop(); throw e }
-            b.teamAgent = openCodeAgentId(s.sessionId)
-            b.startNewChat()
-            val id = b.currentConversation.value?.id ?: run { b.stop(); error("Could not create the OpenCode chat") }
-            s.folder?.let { b.setWorkspaceOfNewChat(it) }
-            val targetModel = s.model.ifBlank { defaultModelFor(AgentKind.OPENCODE, b.resolvedDefaultModel()) }
-            if (targetModel.isNotBlank()) b.selectModel(targetModel)
-            OpenCodeSession(b, id).apply { appliedModel = targetModel; appliedEffort = s.effort; appliedPersonaKey = s.personaKey }
-        }
-        AgentKind.DSH -> {
-            if (allowGlobal) ensureDshTools()
-            val b = newDsh()
-            if (b.state.value.isBlocking) b.refreshStatus()
-            if (b.state.value.isBlocking) { b.stop(); error("DeepSeek Harness is not available: ${b.state.value.label}") }
-            val targetModel = s.model.ifBlank { defaultModelFor(AgentKind.DSH, b.resolvedDefaultModel()) }
-            val id = runCatching { b.createChatNow(s.folder, targetModel.ifBlank { null }) }.getOrElse { b.stop(); throw it }
-            s.effort.takeIf { it.isNotBlank() }?.let { b.selectEffort(it) }
-            DshSession(b, id).apply { appliedModel = targetModel; appliedEffort = s.effort; appliedPersonaKey = s.personaKey }
-        }
         AgentKind.AGY -> {
             if (allowGlobal) ensureAgyTools()
             val id = java.util.UUID.randomUUID().toString()
@@ -142,7 +113,6 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
             vm.agyBackend.rememberChatModel(id, chosen)
             AgySession(vm, hub, id, enum).apply { appliedModel = chosen; appliedEffort = s.effort; appliedPersonaKey = s.personaKey }
         }
-        AgentKind.LOCAL -> error("On-device chats can't be team members")
     }
 
     /** Listens to an existing member chat again (after an app restart) with the current [s]. */
@@ -163,27 +133,12 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
             if (s.effort.isNotBlank()) b.selectEffort(s.effort)
             CodexSession(b, nativeId).apply { appliedModel = targetModel; appliedEffort = s.effort; appliedPersonaKey = s.personaKey }
         }
-        AgentKind.OPENCODE -> newOpenCode().let { b ->
-            b.teamAgent = openCodeAgentId(s.sessionId)
-            b.selectConversation(nativeId)
-            val targetModel = s.model.ifBlank { defaultModelFor(AgentKind.OPENCODE, b.resolvedDefaultModel()) }
-            if (targetModel.isNotBlank()) b.selectModel(targetModel)
-            OpenCodeSession(b, nativeId).apply { appliedModel = targetModel; appliedEffort = s.effort; appliedPersonaKey = s.personaKey }
-        }
-        AgentKind.DSH -> newDsh().let { b ->
-            b.selectConversation(nativeId)
-            val targetModel = s.model.ifBlank { defaultModelFor(AgentKind.DSH, b.resolvedDefaultModel()) }
-            if (targetModel.isNotBlank()) b.selectModel(targetModel)
-            if (s.effort.isNotBlank()) b.selectEffort(s.effort)
-            DshSession(b, nativeId).apply { appliedModel = targetModel; appliedEffort = s.effort; appliedPersonaKey = s.personaKey }
-        }
         AgentKind.AGY -> {
             val chosen = s.model.ifBlank { vm.agyBackend.selectedModelId.value }
             AgySession(vm, hub, nativeId, AgyHubClient.resolveModelEnum(chosen)).apply {
                 appliedModel = chosen; appliedEffort = s.effort; appliedPersonaKey = s.personaKey
             }
         }
-        AgentKind.LOCAL -> error("On-device chats can't be team members")
     }
 
     /**
@@ -217,25 +172,6 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
                 }
                 session.appliedModel = targetModel
             }
-            is OpenCodeSession -> {
-                if (personaChanged) applyOpenCodeAgent(s)
-                session.b.teamAgent = openCodeAgentId(s.sessionId)
-                val targetModel = s.model.ifBlank { defaultModelFor(AgentKind.OPENCODE, session.b.resolvedDefaultModel()) }
-                if (targetModel.isNotBlank() && (session.appliedModel != targetModel || session.b.selectedModelId.value != targetModel)) {
-                    session.b.selectModel(targetModel)
-                }
-                session.appliedModel = targetModel
-            }
-            is DshSession -> {
-                val targetModel = s.model.ifBlank { defaultModelFor(AgentKind.DSH, session.b.resolvedDefaultModel()) }
-                if (targetModel.isNotBlank() && (session.appliedModel != targetModel || session.b.selectedModelId.value != targetModel)) {
-                    session.b.selectModel(targetModel)
-                }
-                if (s.effort.isNotBlank() && (session.appliedEffort != s.effort || session.b.effort.value != s.effort)) {
-                    session.b.selectEffort(s.effort)
-                }
-                session.appliedModel = targetModel
-            }
             is AgySession -> {
                 val chosen = s.model.ifBlank { vm.agyBackend.selectedModelId.value }
                 if (session.appliedModel != chosen) {
@@ -251,33 +187,22 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
 
     /** Resolves "Agent's default" using the main already-loaded backend when a newly created headless backend hasn't loaded models yet. */
     private fun defaultModelFor(agent: AgentKind, localFallback: String): String = when (agent) {
-        AgentKind.OPENCODE -> vm.openCodeBackend.resolvedDefaultModel().ifBlank { localFallback }
         AgentKind.CODEX -> vm.codexBackend.resolvedDefaultModel().ifBlank { localFallback }
-        AgentKind.DSH -> vm.dshBackend.resolvedDefaultModel().ifBlank { localFallback }
         AgentKind.AGY -> vm.agyBackend.selectedModelId.value.ifBlank { localFallback }
         AgentKind.CLAUDE -> "default"
-        AgentKind.LOCAL -> localFallback
     }
 
     /** Agents that only get the persona as a hidden block in the message (no system prompt of their own). */
-    fun personaInMessage(agent: AgentKind) = agent == AgentKind.AGY || agent == AgentKind.DSH
+    fun personaInMessage(agent: AgentKind) = agent == AgentKind.AGY
 
     /** Agents whose `team_mcp` is one shared entry: calls carry `me`. */
-    fun sharedTools(agent: AgentKind) = agent == AgentKind.AGY || agent == AgentKind.DSH
+    fun sharedTools(agent: AgentKind) = agent == AgentKind.AGY
 
     // ------------------------------------------------------------------ per agent setup
 
     private fun newClaude() = ClaudeChatBackend(app, scope, ChatSessionStore(), vm.claudePrefs, ClaudeBridgeClient())
 
     private fun newCodex() = CodexChatBackend(app, scope, ChatSessionStore(), vm.codexPrefs, CodexBridgeClient(),
-        rememberChoices = false, skipQuestions = true).also { it.start() }
-
-    private fun newOpenCode() = OpenCodeChatBackend(app, scope, ChatSessionStore(), vm.openCodePrefs, OpenCodeBridgeClient(),
-        rememberChoices = false,
-        extraRules = listOf(buildJsonObject { put("action", "question"); put("resource", "*"); put("effect", "deny") })
-    ).also { it.start() }
-
-    private fun newDsh() = DshChatBackend(app, scope, ChatSessionStore(), vm.dshPrefs, DshBridgeClient(),
         rememberChoices = false, skipQuestions = true).also { it.start() }
 
     private fun headersJson() = JsonObject(deviceHeaders.mapValues { JsonPrimitive(it.value) })
@@ -318,85 +243,17 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
         }
     )
 
-    /** OpenCode: a hidden agent per session (persona + rules); one shared `antigem_team` server denied to other chats. */
-    private suspend fun applyOpenCodeAgent(s: Setup) {
-        val rules = buildJsonArray {
-            if (s.access == Access.TALK) add(rule("*", "deny"))
-            if (s.access == Access.READ) {
-                add(rule("*", "deny"))
-                listOf("read", "glob", "grep", "webfetch", "websearch", "skill").forEach { add(rule(it, "allow")) }
-            }
-            add(rule("${OPENCODE_SERVER}_*", "allow"))
-            // outward commands ask (last match wins): the broker sends them to Needs you
-            ai.antigem.data.teams.safety.Policy.OPENCODE_ASK_PREFIXES.forEach { p ->
-                add(buildJsonObject { put("action", "shell"); put("resource", "$p*"); put("effect", "ask") })
-            }
-        }
-        val change = buildJsonObject {
-            put("agents", buildJsonObject {
-                put(openCodeAgentId(s.sessionId), buildJsonObject {
-                    put("system", s.persona)
-                    put("mode", "primary")
-                    put("hidden", true)
-                    put("permissions", rules)
-                })
-            })
-            put("servers", buildJsonObject {
-                put(OPENCODE_SERVER, buildJsonObject {
-                    put("type", "remote")
-                    put("url", "$baseUrl/team")
-                    put("headers", headersJson())
-                })
-            })
-            put("deny", JsonArray(listOf(JsonPrimitive("${OPENCODE_SERVER}_*"))))
-        }
-        val client = OpenCodeBridgeClient()
-        client.crew(change).getOrThrow()
-        // The bridge already awaited the config reload. Only wait while the Teams MCP is reconnecting.
-        // A missing live entry can mean OpenCode connects it on the first session.
-        val deadline = android.os.SystemClock.elapsedRealtime() + 1_500L
-        while (true) {
-            val left = deadline - android.os.SystemClock.elapsedRealtime()
-            if (left <= 0L) break
-            val server = client.mcpList(timeoutMs = left).getOrNull()?.firstOrNull { it.name == OPENCODE_SERVER }
-            if (server?.status != "pending") break
-            delay(100)
-        }
-    }
-
-    /** Removes a session's hidden OpenCode agent (the session was deleted). */
-    suspend fun removeOpenCodeAgent(sessionId: String) {
-        OpenCodeBridgeClient().crew(buildJsonObject { put("agents", buildJsonObject { put(openCodeAgentId(sessionId), JsonNull) }) })
-            .onFailure { Log.w(TAG, "remove OpenCode agent: ${it.message}") }
-    }
-
-    private fun rule(action: String, effect: String) = buildJsonObject { put("action", action); put("resource", "*"); put("effect", effect) }
-
     /** Antigravity's global `antigem_team` MCP entry (only after the user allowed it). */
     private fun ensureAgyTools() {
         val spec = ai.antigem.domain.model.McpServerSpec(serverName = GLOBAL_NAME, serverUrl = "$baseUrl/team", headers = deviceHeaders)
         runCatching { vm.saveMcpServer(spec) }.onFailure { Log.w(TAG, "AGY team tools: ${it.message}") }
     }
 
-    /** DeepSeek Harness' global `antigem_team` MCP entry (only after the user allowed it). */
-    private suspend fun ensureDshTools() {
-        val settings = vm.dshBackend.settings
-        val cfg = settings.load() ?: return
-        val wanted = DshMcpServer(name = GLOBAL_NAME, transport = "streamable-http", url = "$baseUrl/team", headers = deviceHeaders)
-        if (cfg.mcp.any { it.name == GLOBAL_NAME && it.url == wanted.url && it.headers == wanted.headers && !it.disabled }) return
-        settings.saveMcp(cfg.mcp.filter { it.name != GLOBAL_NAME } + wanted)
-        delay(500)
-    }
-
     companion object {
         private const val TAG = "TeamsEngine"
         /** Server name in a member's own MCP config (Claude, Codex): tools show as mcp__team__team_info etc. */
         const val MCP_NAME = "team"
-        /** OpenCode's shared server: tool ids antigem_team_team_info etc. */
-        const val OPENCODE_SERVER = "antigem_team"
-        /** Antigravity's and DeepSeek Harness' global entry. */
+        /** Antigravity's global entry. */
         const val GLOBAL_NAME = "antigem_team"
-
-        fun openCodeAgentId(sessionId: String) = "crew-" + sessionId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(60)
     }
 }

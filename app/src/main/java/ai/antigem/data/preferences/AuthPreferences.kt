@@ -140,10 +140,7 @@ class AuthPreferences(private val context: Context) {
         val AGY_BINARY_PATH = stringPreferencesKey("agy_binary_path")
         val CLAUDE_BINARY_PATH = stringPreferencesKey("claude_binary_path")
         val HAS_SEEN_TERMINAL_LAUNCHER_ONBOARDING = androidx.datastore.preferences.core.booleanPreferencesKey("has_seen_terminal_launcher_onboarding")
-        val IS_GEMMY_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("is_gemmy_enabled")
-        val HAS_SEEN_GEMMY_INTRO = androidx.datastore.preferences.core.booleanPreferencesKey("has_seen_gemmy_intro")
         val HAS_COMPLETED_SECURITY_REVIEW = androidx.datastore.preferences.core.booleanPreferencesKey("has_completed_security_review")
-        val PET_SETTINGS_JSON = stringPreferencesKey("pet_settings_json")
         val TERMINAL_LAUNCHER_STYLE = stringPreferencesKey("terminal_launcher_style") // "ANTITERM" or "TERMUX"
         val IS_TERMINAL_LAUNCHER_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("is_terminal_launcher_enabled")
         val ENVIRONMENT_TYPE = stringPreferencesKey("environment_type") // "TERMUX" or "UBUNTU_CHROOT"
@@ -153,8 +150,6 @@ class AuthPreferences(private val context: Context) {
         const val DEFAULT_AGY_BINARY_PATH = "~/.local/bin/agy"
         /** The app's Claude Code launcher (glibc loader); Claude's updater never touches it. */
         const val DEFAULT_CLAUDE_BINARY_PATH = "~/../usr/bin/claude"
-        /** Where the official OpenCode installer (and the app's own installer) puts it. */
-        const val DEFAULT_OPENCODE_BINARY_PATH = "~/.opencode/bin/opencode"
         /** Codex: the Termux package (`pkg install codex`). */
         const val DEFAULT_CODEX_BINARY_PATH = "~/../usr/bin/codex"
 
@@ -974,15 +969,13 @@ class AuthPreferences(private val context: Context) {
     fun getChrootBridgeBinSync(): String = syncPrefs.getString("chroot_bridge_bin", "") ?: ""
     fun getChrootAgyBinSync(): String = syncPrefs.getString("chroot_agy_bin", "") ?: ""
     fun getChrootClaudeBinSync(): String = syncPrefs.getString("chroot_claude_bin", "") ?: ""
-    fun getChrootOpenCodeBinSync(): String = syncPrefs.getString("chroot_opencode_bin", "") ?: ""
     fun getChrootCodexBinSync(): String = syncPrefs.getString("chroot_codex_bin", "") ?: ""
 
-    fun saveChrootBinariesSync(bridge: String, agy: String, claude: String, openCode: String, codex: String) {
+    fun saveChrootBinariesSync(bridge: String, agy: String, claude: String, codex: String) {
         syncPrefs.edit()
             .putString("chroot_bridge_bin", bridge.trim())
             .putString("chroot_agy_bin", agy.trim())
             .putString("chroot_claude_bin", claude.trim())
-            .putString("chroot_opencode_bin", openCode.trim())
             .putString("chroot_codex_bin", codex.trim())
             .apply()
     }
@@ -990,15 +983,13 @@ class AuthPreferences(private val context: Context) {
     fun getRemoteBridgeBinSync(): String = syncPrefs.getString("remote_bridge_bin", "") ?: ""
     fun getRemoteAgyBinSync(): String = syncPrefs.getString("remote_agy_bin", "") ?: ""
     fun getRemoteClaudeBinSync(): String = syncPrefs.getString("remote_claude_bin", "") ?: ""
-    fun getRemoteOpenCodeBinSync(): String = syncPrefs.getString("remote_opencode_bin", "") ?: ""
     fun getRemoteCodexBinSync(): String = syncPrefs.getString("remote_codex_bin", "") ?: ""
 
-    fun saveRemoteBinariesSync(bridge: String, agy: String, claude: String, openCode: String = getRemoteOpenCodeBinSync(), codex: String = getRemoteCodexBinSync()) {
+    fun saveRemoteBinariesSync(bridge: String, agy: String, claude: String, codex: String = getRemoteCodexBinSync()) {
         syncPrefs.edit()
             .putString("remote_bridge_bin", bridge.trim())
             .putString("remote_agy_bin", agy.trim())
             .putString("remote_claude_bin", claude.trim())
-            .putString("remote_opencode_bin", openCode.trim())
             .putString("remote_codex_bin", codex.trim())
             .apply()
     }
@@ -1614,16 +1605,6 @@ class AuthPreferences(private val context: Context) {
         context.dataStore.edit { it[CLAUDE_BINARY_PATH] = trimmed }
     }
 
-    fun getDefaultOpenCodeBinaryPath(): String =
-        DEFAULT_OPENCODE_BINARY_PATH
-
-    fun getOpenCodeBinaryPathSync(): String =
-        syncPrefs.getString("opencode_binary_path", getDefaultOpenCodeBinaryPath()) ?: getDefaultOpenCodeBinaryPath()
-
-    fun saveOpenCodeBinaryPath(path: String) {
-        syncPrefs.edit().putString("opencode_binary_path", path.trim().ifBlank { getDefaultOpenCodeBinaryPath() }).apply()
-    }
-
     fun getDefaultCodexBinaryPath(): String =
         DEFAULT_CODEX_BINARY_PATH
 
@@ -1642,20 +1623,6 @@ class AuthPreferences(private val context: Context) {
         context.dataStore.edit { it[HAS_SEEN_TERMINAL_LAUNCHER_ONBOARDING] = seen }
     }
 
-    /** The floating pet (Gemmy and friends): on by default (Settings → Pets). */
-    val isGemmyEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_GEMMY_ENABLED] ?: true }
-
-    suspend fun setGemmyEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[IS_GEMMY_ENABLED] = enabled }
-    }
-
-    /** The one-time "Meet Gemmy" dialog was answered; Gemmy only appears after that. */
-    val hasSeenGemmyIntro: Flow<Boolean> = context.dataStore.data.map { it[HAS_SEEN_GEMMY_INTRO] ?: false }
-
-    suspend fun setHasSeenGemmyIntro(seen: Boolean) {
-        context.dataStore.edit { it[HAS_SEEN_GEMMY_INTRO] = seen }
-    }
-
     /** The one-time AI security review (passed all 7 questions or explicitly accepted risk). */
     val hasCompletedSecurityReview: Flow<Boolean> = context.dataStore.data.map {
         it[HAS_COMPLETED_SECURITY_REVIEW] ?: false
@@ -1663,14 +1630,6 @@ class AuthPreferences(private val context: Context) {
 
     suspend fun setHasCompletedSecurityReview(completed: Boolean) {
         context.dataStore.edit { it[HAS_COMPLETED_SECURITY_REVIEW] = completed }
-    }
-
-    /** Settings → Pets as JSON (ui.components.pet.PetSettings); "" = all defaults. */
-    val petSettingsJson: Flow<String> = context.dataStore.data.map { it[PET_SETTINGS_JSON] ?: "" }
-
-    /** Changes the pet settings in one atomic edit: [transform] gets the saved JSON ("" when none) and returns the new one. */
-    suspend fun updatePetSettingsJson(transform: (String) -> String) {
-        context.dataStore.edit { it[PET_SETTINGS_JSON] = transform(it[PET_SETTINGS_JSON] ?: "") }
     }
 
     val terminalLauncherStyle: Flow<String> = context.dataStore.data.map {

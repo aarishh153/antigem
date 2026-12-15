@@ -1292,7 +1292,7 @@ func effortsOf(d map[string]interface{}) ([]string, string) {
 }
 
 // fetchModels reads the endpoint's model list ({base_url}/models) and what each model can do: what the list says,
-// then the models.dev catalog by model id (through OpenCode's copy, when the bridge runs OpenCode).
+// then the models.dev catalog by model id.
 func (m *Manager) fetchModels(ctx context.Context, p Provider) ([]ProviderModel, error) {
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
@@ -1354,6 +1354,8 @@ func (m *Manager) fetchModels(ctx context.Context, p Provider) ([]ProviderModel,
 	var caps []ModelCaps
 	if m.DescribeModels != nil {
 		caps = m.DescribeModels(ctx, entries)
+	} else {
+		caps = m.describeModels(ctx, entries)
 	}
 	out := make([]ProviderModel, 0, len(entries))
 	seen := map[string]bool{}

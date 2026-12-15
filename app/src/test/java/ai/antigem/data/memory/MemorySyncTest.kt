@@ -20,7 +20,7 @@ class MemorySyncTest {
     private val page = listOf(prompt, reply)
 
     @Test fun disabledHistoryNeverReadsOpenChatOrSendsOrdinaryText() = runBlocking {
-        for (kind in AgentKind.entries.filterNot { it == AgentKind.LOCAL }) {
+        for (kind in AgentKind.entries) {
             val c = chat.copy(agent = kind)
             MemorySync.syncWindow(c, false, page, true, { _, _ -> error("read $kind") }, { _, _ -> error("sent $kind") })
             var reads = 0

@@ -3,7 +3,6 @@ package ai.antigem.data.memory
 import ai.antigem.data.agent.ChatCompletionMonitor
 import ai.antigem.data.checkpoint.ProjectCheckpoints
 import ai.antigem.data.files.AttachedFiles
-import ai.antigem.data.jarvis.JarvisPreferences
 import ai.antigem.data.memory.MemoryBridgeClient.SyncResult
 import ai.antigem.data.memory.MemoryBridgeClient.Turn
 import ai.antigem.data.remote.PromptExpansion
@@ -79,7 +78,7 @@ object MemorySync {
     }
 
     suspend fun sync(c: Conversation) {
-        if (c.agent == AgentKind.LOCAL || c.id.isBlank() || JarvisPreferences.isJarvisChat(c.id)) return
+        if (c.id.isBlank()) return
         if (!AgentMemory.isOnFor(c.agent)) return
         // Await the actual final screen, even on a slow connection. A chat
         // switch cancels the open observer and releases background completions.

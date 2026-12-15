@@ -89,7 +89,7 @@ fun GeminiTheme(
     darkTheme: Boolean = isSystemInDarkThemeRobust(),
     content: @Composable () -> Unit
 ) {
-    // the light or dark theme the user picked (Settings → Themes, or theme_mcp); see ThemeManager
+    // Resolve the default light or dark palette from ThemeManager
     ThemeManager.setEffectiveDark(darkTheme)
     val colorScheme = ThemeManager.schemeOf(ThemeManager.themeFor(darkTheme))
     // the terminal emulator takes its colors from the theme too
@@ -131,7 +131,6 @@ fun GeminiTheme(
         else ai.antigem.data.clipboard.SafeComposeClipboard(context, platformClipboard)
     }
     val layoutDirection = ai.antigem.i18n.appLayoutDirection(rtl)
-    // the theme's font, for the few themes that have one (TEST, see ThemeExtras)
     val themeId = ThemeManager.themeFor(darkTheme).id
     val typography = androidx.compose.runtime.remember(themeId) { ThemeExtras.typographyFor(themeId) }
     CompositionLocalProvider(

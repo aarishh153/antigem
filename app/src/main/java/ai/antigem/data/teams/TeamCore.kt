@@ -305,7 +305,6 @@ object TeamCore {
         val name = cleanName(n.name)
         require(name.isNotEmpty()) { "A member needs a one-word name" }
         require(_members.value.none { it.name.equals(name, true) }) { "There is already a member called $name" }
-        require(n.agent != AgentKind.LOCAL) { "On-device chats can't be team members" }
         val m = Member(
             id = "m_" + UUID.randomUUID().toString().replace("-", "").take(10), name = name, role = n.role.trim(), about = n.about.trim(),
             look = n.look, agent = n.agent.name, talk = ModelChoice(n.model.trim(), n.effort.trim()),
@@ -336,7 +335,6 @@ object TeamCore {
             stale.forEach { s ->
                 live.remove(s.id)?.let { runCatching { it.release() } }
                 db.putSession(s.copy(archived = true))
-                if (s.agent == AgentKind.OPENCODE) scope.launch { engine.removeOpenCodeAgent(s.id) }
             }
             askGlobalToolsOnce(m.agentKind)
             refreshHidden()
@@ -356,7 +354,6 @@ object TeamCore {
         val sessions = db.sessions(id, includeArchived = true)
         sessions.forEach { s ->
             live.remove(s.id)?.let { runCatching { it.release() } }
-            if (s.agent == AgentKind.OPENCODE) engine.removeOpenCodeAgent(s.id)
         }
         // its chats stay in their agents, hidden: the gate keeps their ids
         val name = member(id)?.name ?: "A member"
@@ -379,7 +376,7 @@ object TeamCore {
 
     // ------------------------------------------------------------------ DMs
 
-    /** Sends [text] to [memberId] in its DM (a new topic when [newTopic]) and waits for its answer (tests, Jarvis later). */
+    /** Sends [text] to [memberId] in its DM (a new topic when [newTopic]) and waits for its answer. */
     suspend fun dm(memberId: String, text: String, newTopic: Boolean = false, allowGlobal: Boolean = false, listed: Boolean = false): TeamTurns.TurnReply {
         check(attached) { "Teams is not ready yet" }
         val m = member(memberId) ?: error("No member $memberId")
@@ -390,10 +387,7 @@ object TeamCore {
     internal fun screenMember(profile: Member, agent: AgentKind): Member = profile.forDm(agent, when (agent) {
         AgentKind.CLAUDE -> ModelChoice(vm.claudeBackend.selectedModelId.value, vm.claudeBackend.effort.value.orEmpty())
         AgentKind.CODEX -> ModelChoice(vm.codexBackend.selectedModelId.value, vm.codexBackend.effort.value)
-        AgentKind.DSH -> ModelChoice(vm.dshBackend.selectedModelId.value, vm.dshBackend.effort.value)
-        AgentKind.OPENCODE -> ModelChoice(vm.openCodeBackend.selectedModelId.value)
         AgentKind.AGY -> ModelChoice(vm.agyBackend.selectedModelId.value)
-        AgentKind.LOCAL -> ModelChoice()
     })
 
     /** The chat screen: a message typed in a member's chat (see [TeamTurns.intercept]). */

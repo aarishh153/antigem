@@ -8,28 +8,34 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.antigem.data.teams.Member
 import ai.antigem.data.teams.MemberLook
-import ai.antigem.ui.components.PetPreview
-import ai.antigem.ui.components.pet.PetKind
-import ai.antigem.ui.components.pet.PetLook
 
 /** A member's state as its face's ring shows it (docs/teams/02-runtime.md § Member states). */
 enum class FaceState { READY, WORKING, CANT_WORK, PAUSED }
 
-/** The kinds a member can wear (picture pets come later: their art is heavy for a list). */
-val MEMBER_PETS = listOf(PetKind.GEMMY, PetKind.KITSU, PetKind.FROST, PetKind.BEEP, PetKind.MOCHI, PetKind.CINDER, PetKind.MIST, PetKind.LOTL)
+/** Avatar glyphs available for team members. */
+val MEMBER_AVATARS = listOf("🤖", "🧠", "⚡", "🔍", "🛠️", "📝", "🎨", "🚀")
 
-/** A still face: the member's pet holding one pose (no frames), or its emoji on its colour. Decoration only for TalkBack. */
+private val MEMBER_PALETTES = listOf(
+    Color(0xFF3B82F6),
+    Color(0xFFD97757),
+    Color(0xFF8B5CF6),
+    Color(0xFF10B981),
+    Color(0xFFF59E0B),
+    Color(0xFFEC4899)
+)
+
+/** A still face: the member's emoji or initial on its palette tint. Decoration only for TalkBack. */
 @Composable
 fun MemberFace(member: Member, size: Dp, state: FaceState = FaceState.READY, modifier: Modifier = Modifier) {
     val ring = when (state) {
@@ -58,26 +64,35 @@ fun MemberFace(member: Member, size: Dp, state: FaceState = FaceState.READY, mod
 
 @Composable
 fun FaceArt(look: MemberLook, size: Dp, name: String) {
-    if (look.kind == "emoji" && look.emoji.isNotBlank()) {
-        Text(look.emoji, fontSize = (size.value * 0.5f).sp)
-        return
+    val tint = MEMBER_PALETTES[look.colorSet.coerceAtLeast(0) % MEMBER_PALETTES.size]
+    val glyph = when {
+        look.emoji.isNotBlank() -> look.emoji
+        else -> when (look.pet.uppercase()) {
+            "GEMMY" -> "🤖"
+            "KITSU" -> "🦊"
+            "FROST" -> "❄️"
+            "BEEP" -> "⚡"
+            "MOCHI" -> "🧠"
+            "CINDER" -> "🔥"
+            "MIST" -> "📝"
+            "LOTL" -> "🎨"
+            else -> name.take(1).uppercase().ifBlank { "?" }
+        }
     }
-    val kind = remember(look.pet) { runCatching { PetKind.valueOf(look.pet) }.getOrDefault(PetKind.GEMMY) }
-    if (kind == PetKind.PACK) {
-        Text(name.take(1).uppercase(), fontSize = (size.value * 0.45f).sp)
-        return
+    Box(
+        Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(tint.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            glyph,
+            fontSize = (size.value * if (glyph.length == 1 && glyph[0].isLetterOrDigit()) 0.44f else 0.52f).sp,
+            fontWeight = FontWeight.SemiBold,
+            color = tint
+        )
     }
-    PetPreview(
-        kind = kind,
-        look = PetLook(palette = look.colorSet),
-        modifier = Modifier.size(size),
-        // the pet is drawn at a fixed size: small faces (the chat list's 19 dp) zoom out to keep the 30 dp framing
-        zoom = if (size < 30.dp) 1.25f * size.value / 30f else 1.25f,
-        interactive = false,
-        showBubble = false,
-        haptics = false,
-        live = false
-    )
 }
 
 fun faceStateOf(memberId: String, paused: Boolean, working: Boolean, healthOk: Boolean) = when {

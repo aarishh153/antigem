@@ -58,9 +58,6 @@ import ai.antigem.data.teams.TeamCore
 import ai.antigem.data.teams.chats.ChatEngine
 import ai.antigem.data.teams.health.MemberHealth
 import ai.antigem.ui.chat.ChatViewModel
-import ai.antigem.ui.components.PetPreview
-import ai.antigem.ui.components.pet.PetKind
-import ai.antigem.ui.components.pet.PetLook
 import kotlinx.coroutines.launch
 import ai.antigem.i18n.L
 import androidx.compose.foundation.selection.toggleable
@@ -141,11 +138,10 @@ fun TeamPage(vm: ChatViewModel, teamId: String, isVisible: Boolean, onBack: () -
 }
 
 /**
- * The office strip (docs/teams/07-pets.md § 3): the members' pets in a row. A member at work moves (its pet plays,
- * only while the page is visible); the others hold still. Its state line sits under it; tap → its page.
+ * The office strip: the members' avatars in a row, showing each member's current state; tap → its page.
  */
 @Composable
-private fun OfficeStrip(vm: ChatViewModel, members: List<Member>, lead: String?, chatId: String?, isVisible: Boolean, onMember: (String) -> Unit) {
+private fun OfficeStrip(vm: ChatViewModel, members: List<Member>, lead: String?, chatId: String?, @Suppress("UNUSED_PARAMETER") isVisible: Boolean, onMember: (String) -> Unit) {
     val version by TeamCore.version.collectAsState()
     val speaking by ChatEngine.speaking.collectAsState()
     LazyRow(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
@@ -153,11 +149,7 @@ private fun OfficeStrip(vm: ChatViewModel, members: List<Member>, lead: String?,
             val working = remember(m.id, version) { TeamCore.isWorking(m.id) } || (chatId != null && speaking[chatId] == m.id)
             val h = remember(m, version) { MemberHealth.check(vm, m) }
             Column(Modifier.width(72.dp).clickable { onMember(m.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                if (working && isVisible && m.look.kind == "pet") {
-                    val kind = runCatching { PetKind.valueOf(m.look.pet) }.getOrDefault(PetKind.GEMMY)
-                    PetPreview(kind = kind, look = PetLook(palette = m.look.colorSet), modifier = Modifier.size(52.dp), zoom = 1.2f,
-                        interactive = false, showBubble = false, haptics = false, live = true)
-                } else MemberFace(m, 52.dp, faceStateOf(m.id, m.paused, working, h.ok))
+                MemberFace(m, 52.dp, faceStateOf(m.id, m.paused, working, h.ok))
                 Text(m.name + if (m.id == lead) " ★" else "", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 Text(
                     when {

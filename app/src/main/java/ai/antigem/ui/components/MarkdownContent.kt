@@ -1695,16 +1695,6 @@ fun AgentErrorCard(
                 )
             }
 
-            // the fix, when the agent knows it (an account to reconnect)
-            if (error.action == ai.antigem.ui.opencode.OpenCodeUiEvents.ACTION_PROVIDERS) {
-                Spacer(modifier = Modifier.height(8.dp))
-                androidx.compose.material3.OutlinedButton(
-                    onClick = { ai.antigem.ui.opencode.OpenCodeUiEvents.requestProviders() },
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                ) { Text(L.components.markdown.reconnectInSettings, fontSize = 12.5.sp) }
-            }
-
             // Full Error / Stack Trace / JSON Accordion if present
             val hasVerboseDetails = error.fullError.isNotBlank() || error.rawJson.isNotBlank() || error.errorId.isNotBlank()
             if (hasVerboseDetails) {

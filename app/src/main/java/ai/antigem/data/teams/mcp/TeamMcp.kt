@@ -69,13 +69,11 @@ object TeamMcp {
         }
     }
 
-    /** Which member session is calling: the token in the path, `me`, or OpenCode's session id in `_meta`. */
-    private fun caller(pathToken: String?, args: JSONObject, meta: JSONObject?): String? {
+    /** Which member session is calling: the token in the path or `me`. */
+    private fun caller(pathToken: String?, args: JSONObject, @Suppress("UNUSED_PARAMETER") meta: JSONObject?): String? {
         pathToken?.let { return TeamSecret.verify(it) }
         args.optString("me").takeIf { it.isNotBlank() }?.let { me -> TeamSecret.verify(me)?.let { return it } }
-        val ocSession = meta?.optString("ai.opencode/sessionID")?.takeIf { it.isNotBlank() } ?: return null
-        val session = TeamCore.sessionIdOfNative(ocSession) ?: return null
-        return session.takeIf { TeamCore.sessionRow(it)?.agent == ai.antigem.domain.model.AgentKind.OPENCODE }
+        return null
     }
 
     private fun ok(id: Any?, result: JSONObject) = JSONObject().put("jsonrpc", "2.0").put("id", id ?: JSONObject.NULL).put("result", result)

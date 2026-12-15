@@ -1,6 +1,6 @@
-// Package attention keeps, for every chat the bridge runs (Claude, OpenCode, Codex, DeepSeek Harness), what the app needs to tell the
+// Package attention keeps, for every chat the bridge runs (Claude, Codex), what the app needs to tell the
 // user without opening that chat: working, waiting for them (an approval or a question), finished or failed, the step
-// it is on, and what waits. The app shows it as notifications, an in-app banner and on the floating pet.
+// it is on, and what waits. The app shows it as notifications and an in-app banner.
 //
 // The agent managers report changes as they read their agent's output (no extra reading, no polling). One goroutine
 // sends the changed chats to the app over the bridge's /ws socket, a few at a time: nothing here blocks an agent, and
@@ -23,10 +23,8 @@ import (
 
 // Agents.
 const (
-	Claude   = "claude"
-	OpenCode = "opencode"
-	Codex    = "codex"
-	DSH      = "dsh"
+	Claude = "claude"
+	Codex  = "codex"
 )
 
 // Chat states.

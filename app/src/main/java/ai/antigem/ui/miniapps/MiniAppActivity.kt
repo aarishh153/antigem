@@ -501,8 +501,7 @@ open class MiniAppActivity : SafeComponentActivity(), MiniAppHost {
     @Composable
     private fun Screen() {
         val scheme = ThemeManager.schemeOf(ThemeManager.themeFor(isDark))
-        // theme edits (Settings → Themes, theme_mcp) reach the open app live
-        LaunchedEffect(ThemeManager.lightId, ThemeManager.darkId, ThemeManager.customThemes) {
+        LaunchedEffect(isDark) {
             backgroundColor = themeColor("background"); applySystemBars(); page.pushTheme()
         }
         ai.antigem.i18n.ProvideAppLanguageDirection {
@@ -517,10 +516,8 @@ open class MiniAppActivity : SafeComponentActivity(), MiniAppHost {
                 if (devMode && !app.signed) DevBubble()
 
                 dialogs.lastOrNull()?.let { d -> NativeDialogHost(d) }
-                // an agent's / Jarvis' / a mini app's question that only the user may answer (UserConfirm)
+                // an agent's / a mini app's question that only the user may answer (UserConfirm)
                 ai.antigem.ui.components.UserConfirmHost()
-                // "Add to home screen" from the app's menu or App info: the icon dialog first
-                ai.antigem.ui.homescreen.ShortcutIconHost()
                 if (consoleOpen) ConsoleSheet(app.id, onEval = { code, done -> page.evaluate(code, done) }, onDevtools = { consoleOpen = false; page.openDevtools() }, onDismiss = { consoleOpen = false })
                 if (devMenuOpen) DevMenu()
                 if (infoOpen) AppInfoSheet(app, onDismiss = { infoOpen = false; page.pushPermissions(); if (!isPushed) loadIfAllowed() }, onClearData = { page.reload() })

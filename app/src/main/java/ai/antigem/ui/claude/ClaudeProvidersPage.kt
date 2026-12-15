@@ -195,18 +195,6 @@ fun ProvidersPage(deps: ClaudeSettingsDeps) {
             page = "PROVIDERS"
         )
     )
-    // Claude Code speaks only Anthropic's API: other providers work better in OpenCode
-    val oc = ai.antigem.ui.components.OpenCodeAccent
-    Surface(shape = RoundedCornerShape(12.dp), color = oc.copy(alpha = 0.08f), border = BorderStroke(1.dp, oc.copy(alpha = 0.35f))) {
-        Column(Modifier.padding(12.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(L.claude.providers.thirdPartyModelsWorkBetterIn, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = oc)
-            Text(
-                L.claude.providers.claudeCodeOnlySpeaksAnthropicsApi,
-                fontSize = 11.5.sp, color = muted
-            )
-        }
-    }
-
     settingsEndpoint?.let { endpoint ->
         Surface(shape = RoundedCornerShape(12.dp), color = QuotaAmber.copy(alpha = 0.1f), border = BorderStroke(1.dp, QuotaAmber.copy(alpha = 0.4f))) {
             Column(Modifier.padding(12.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {

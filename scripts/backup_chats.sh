@@ -11,9 +11,9 @@ if [ -z "${BASH_VERSION:-}" ]; then
 fi
 
 # ==============================================================================
-# Agent Chats Backup: Antigravity (AGY), Claude Code, Codex, OpenCode
+# Agent Chats Backup: Antigravity (AGY), Claude Code, Codex
 #
-# Usage: backup_chats [--agents agy,claude,codex,opencode,dsh] [--password PASS] [output.zip | output-folder]
+# Usage: backup_chats [--agents agy,claude,codex] [--password PASS] [output.zip | output-folder]
 #   --agents    which agents (default: agy). An agent with nothing on this phone is skipped.
 #   --password  encrypt the zip with this password
 #   output      a .zip file, or a folder to save chats_backup_<time>.zip in (default: Download/Antigem/backups)
@@ -60,8 +60,6 @@ agent_label() {
         agy) echo "Antigravity (AGY)" ;;
         claude) echo "Claude Code" ;;
         codex) echo "Codex" ;;
-        opencode) echo "OpenCode" ;;
-        dsh) echo "DeepSeek Harness" ;;
         *) echo "$1" ;;
     esac
 }
@@ -73,9 +71,6 @@ agent_paths() {
         agy) echo ".gemini" ;;
         claude) printf '%s\n' ".claude" ".claude.json" ".antigem/claude-rewinds" ".antigem/claude-attachments" ;;
         codex) echo ".codex" ;;
-        opencode) printf '%s\n' ".local/share/opencode" ".config/opencode" ".antigem_bridge/opencode" ;;
-        # chats, pictures and the app's dsh profile; its settings and keys (the bridge's config.json) and chat titles
-        dsh) printf '%s\n' ".dsh" ".local/share/dsh/config.json" ".local/share/dsh/meta.json" ;;
     esac
 }
 
@@ -90,10 +85,6 @@ agent_excludes() {
         codex) printf '%s\n' ".codex/packages/*" ".codex/cache/*" ".codex/log/*" ".codex/logs_*" \
             ".codex/models_cache.json" ".codex/shell_snapshots/*" ".codex/ipc/*" ".codex/app-server-control/*" \
             ".codex/app-server-daemon/*" ".codex/tmp/*" ".codex/.tmp/*" ;;
-        opencode) printf '%s\n' ".local/share/opencode/log/*" ".local/share/opencode/bin/*" \
-            ".config/opencode/node_modules/*" ;;
-        # dsh itself (~/.local/share/dsh/current, 1.1 GB) is installed again by the app; plugins' packages too
-        dsh) printf '%s\n' ".dsh/profiles/*/node_modules/*" ".dsh/cache/*" ".dsh/*/cache/*" ".dsh/logs/*" ;;
     esac
 }
 

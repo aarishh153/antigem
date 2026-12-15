@@ -11,7 +11,7 @@ import java.io.IOException
 
 class QueueFilesTest {
     @get:Rule val temp = TemporaryFolder()
-    private val key = QueueKey(AgentKind.DSH, "id", "local")
+    private val key = QueueKey(AgentKind.CODEX, "id", "local")
     private fun files() = object : QueueFiles(temp.root) {
         var prefs = QueueSettings()
         override fun settings() = prefs

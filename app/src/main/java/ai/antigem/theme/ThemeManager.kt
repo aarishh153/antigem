@@ -9,39 +9,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
-import java.util.UUID
 
 /**
- * The one place the app's look comes from. It holds the built-in and custom themes, which one is used in light mode
- * and which in dark mode, and the colors of the theme on screen right now ([colors], read by [AppColors] and the old
- * palette names in Color.kt, so every screen follows a theme change at once).
- *
- * Light / Dark / Auto is still the app's theme mode setting (Settings → Themes); this decides which light theme
- * and which dark theme those mean. Everything here is Compose snapshot state: reading it in the UI recomposes on change.
+ * Holds the default light and dark app palettes and exposes the active colors ([colors] / [AppColors])
+ * controlled by Light / Dark / System mode.
  */
 object ThemeManager {
     private var prefs: SharedPreferences? = null
     private var appContext: Context? = null
-    private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    var customThemes by mutableStateOf<List<AppTheme>>(emptyList())
-        private set
-    var lightId by mutableStateOf(BuiltInThemes.LIGHT_DEFAULT)
-        private set
-    var darkId by mutableStateOf(BuiltInThemes.DARK_DEFAULT)
-        private set
-    /** Whether the screen shows the dark side right now (set by GeminiTheme). */
+    /** Whether the screen currently displays dark mode (updated by GeminiTheme). */
     var isDark by mutableStateOf(false)
         private set
 
     private class Resolved(val theme: AppTheme, val map: Map<String, Long>, val scheme: ColorScheme, val colors: ThemeColors)
-    // by identity: built-in themes never change, an edited custom theme is a new object
     private val cache = java.util.IdentityHashMap<AppTheme, Resolved>()
 
     @Synchronized
@@ -50,57 +31,32 @@ object ThemeManager {
         appContext = context.applicationContext
         val p = context.applicationContext.getSharedPreferences("app_themes", Context.MODE_PRIVATE)
         prefs = p
-        customThemes = runCatching { parseList(p.getString("custom", null)) }.getOrDefault(emptyList())
-        lightId = p.getString("light_id", null) ?: BuiltInThemes.LIGHT_DEFAULT
-        darkId = p.getString("dark_id", null) ?: BuiltInThemes.DARK_DEFAULT
-        // the mode decides which side shows before the first frame (the UI corrects it if the system says otherwise)
         isDark = p.getString("last_dark", null) == "1"
     }
 
-    // ---------------------------------------------------------------- reading
+    fun all(): List<AppTheme> = BuiltInThemes.all
 
-    fun all(): List<AppTheme> = BuiltInThemes.all + customThemes
-
-    /** By id, or by name (any case, also part of a name). */
-    fun find(idOrName: String?): AppTheme? {
-        val q = idOrName?.trim().orEmpty()
-        if (q.isEmpty()) return null
-        val list = all()
-        val norm = q.lowercase().replace(' ', '_')
-        return list.firstOrNull { it.id == q } ?: list.firstOrNull { it.id == norm }
-            ?: list.firstOrNull { it.name.equals(q, true) }
-            ?: list.firstOrNull { it.name.lowercase().contains(q.lowercase()) }
-    }
-
-    /** The theme used for the light or the dark side. */
-    fun themeFor(dark: Boolean): AppTheme =
-        find(if (dark) darkId else lightId)?.takeIf { it.dark == dark } ?: BuiltInThemes.default(dark)
+    fun themeFor(dark: Boolean): AppTheme = BuiltInThemes.default(dark)
 
     val current: AppTheme get() = themeFor(isDark)
 
+    @Volatile private var cachedDark: Boolean? = null
     @Volatile private var cachedColors: ThemeColors? = null
-    @Volatile private var cachedId: String? = null
-    @Volatile private var cachedDark = false
-    @Volatile private var cachedList: List<AppTheme>? = null
 
-    /**
-     * Colors of the theme on screen now. Works before [init] too (then the default themes). Read very often (every
-     * palette color of every screen), so it only resolves again when the theme, the side or the custom themes change.
-     */
+    /** Colors of the currently active light or dark palette. */
     val colors: ThemeColors get() {
         val dark = isDark
-        val id = if (dark) darkId else lightId
-        val list = customThemes
         val c = cachedColors
-        if (c != null && cachedId == id && cachedDark == dark && cachedList === list) return c
+        if (c != null && cachedDark == dark) return c
         val fresh = resolve(themeFor(dark)).colors
-        cachedColors = fresh; cachedId = id; cachedDark = dark; cachedList = list
+        cachedColors = fresh
+        cachedDark = dark
         return fresh
     }
 
     fun schemeOf(theme: AppTheme): ColorScheme = resolve(theme).scheme
 
-    /** Every token of [theme] as ARGB (Material slots it leaves to Material's defaults included). */
+    /** Every token of [theme] as ARGB (Material slots included). */
     fun resolvedColors(theme: AppTheme): Map<String, Long> {
         val r = resolve(theme)
         val out = LinkedHashMap<String, Long>()
@@ -125,33 +81,12 @@ object ThemeManager {
     @Synchronized
     private fun resolve(theme: AppTheme): Resolved {
         cache[theme]?.let { return it }
-        val map = resolveMap(theme, 0)
+        val map = theme.colors
         val scheme = ThemeTokens.scheme(map, theme.dark)
         val r = Resolved(theme, map, scheme, ThemeColors(scheme, map))
-        if (cache.size > 40) cache.clear()
         cache[theme] = r
         return r
     }
-
-    /** Built-in: its colors. Custom: the base's colors with its changes on top, dependent colors worked out again. */
-    private fun resolveMap(theme: AppTheme, depth: Int): Map<String, Long> {
-        val m = LinkedHashMap<String, Long>()
-        if (theme.builtIn || depth > 5) {
-            m.putAll(theme.colors)
-        } else {
-            val base = find(theme.base)?.takeIf { it.id != theme.id } ?: BuiltInThemes.default(theme.dark)
-            m.putAll(resolveMap(base, depth + 1))
-            m.putAll(theme.colors)
-            ThemeTokens.derive(m, theme.colors.keys, theme.dark)
-        }
-        // AntiGem's own colors always exist (from the default theme of the same side)
-        if (theme.id != BuiltInThemes.default(theme.dark).id) {
-            BuiltInThemes.default(theme.dark).colors.forEach { (k, v) -> if (!ThemeTokens.isMaterial(k)) m.putIfAbsent(k, v) }
-        }
-        return m
-    }
-
-    // ---------------------------------------------------------------- changing
 
     /** Called by GeminiTheme with the side the app shows. */
     fun setEffectiveDark(dark: Boolean) {
@@ -159,27 +94,6 @@ object ThemeManager {
             isDark = dark
             prefs?.edit()?.putString("last_dark", if (dark) "1" else "0")?.apply()
         }
-    }
-
-    /**
-     * Uses [theme] for its side (light or dark). When the app's mode would not show that side, the mode is switched
-     * to it so the theme is visible right away. Returns the new mode ("LIGHT"/"DARK") when it changed, else null.
-     */
-    fun select(theme: AppTheme, switchMode: Boolean = true): String? {
-        if (theme.dark) darkId = theme.id else lightId = theme.id
-        prefs?.edit()?.putString(if (theme.dark) "dark_id" else "light_id", theme.id)?.apply()
-        if (switchMode && isDark != theme.dark) {
-            val mode = if (theme.dark) "DARK" else "LIGHT"
-            setMode(mode)
-            return mode
-        }
-        return null
-    }
-
-    /** The app's theme mode: "SYSTEM", "LIGHT" or "DARK" (the same setting as Settings → Themes). */
-    fun setMode(mode: String) {
-        val ctx = appContext ?: return
-        io.launch { runCatching { ai.antigem.data.preferences.AuthPreferences(ctx).saveThemeMode(mode) } }
     }
 
     /**
@@ -199,74 +113,6 @@ object ThemeManager {
             ctx.getSystemService(android.app.UiModeManager::class.java)?.setApplicationNightMode(want)
             prefs?.edit()?.putInt("app_night_mode", want)?.apply()
         }
-    }
-
-    fun mode(): String = appContext?.let { runCatching { ai.antigem.data.preferences.AuthPreferences(it).getThemeModeSync() }.getOrNull() } ?: "DARK"
-
-    /** Adds or replaces a custom theme. */
-    fun saveCustom(theme: AppTheme): AppTheme {
-        val t = theme.copy(builtIn = false, id = theme.id.ifBlank { newId(theme.name) })
-        customThemes = customThemes.filter { it.id != t.id } + t
-        persist()
-        return t
-    }
-
-    /** Removes a custom theme; a side that used it goes back to the default theme. */
-    fun deleteCustom(id: String): Boolean {
-        val t = customThemes.firstOrNull { it.id == id } ?: return false
-        customThemes = customThemes.filter { it.id != id }
-        if (lightId == id) { lightId = BuiltInThemes.LIGHT_DEFAULT; prefs?.edit()?.putString("light_id", lightId)?.apply() }
-        if (darkId == id) { darkId = BuiltInThemes.DARK_DEFAULT; prefs?.edit()?.putString("dark_id", darkId)?.apply() }
-        persist()
-        // its own wallpaper picture goes with it
-        if (t.wallpaper == AppTheme.WALLPAPER_IMAGE) ChatWallpaper.deleteThemeImage(t.id)
-        return t.id == id
-    }
-
-    fun newId(name: String): String {
-        val slug = name.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').take(24).ifBlank { "theme" }
-        var id = "custom_$slug"
-        if (all().any { it.id == id }) id = "${id}_${UUID.randomUUID().toString().take(4)}"
-        return id
-    }
-
-    // ---------------------------------------------------------------- storage
-
-    fun toJson(t: AppTheme): JSONObject = JSONObject().apply {
-        put("id", t.id); put("name", t.name); put("dark", t.dark); put("about", t.about)
-        t.base?.let { put("base", it) }
-        put("colors", JSONObject().apply { t.colors.forEach { (k, v) -> put(k, ThemeTokens.hex(v)) } })
-        t.wallpaper?.let { put("wallpaper", it) }
-        t.wallpaperFade?.let { put("wallpaper_fade", it.toDouble()) }
-    }
-
-    fun fromJson(o: JSONObject): AppTheme? {
-        val name = o.optString("name").trim().ifBlank { return null }
-        val colors = LinkedHashMap<String, Long>()
-        o.optJSONObject("colors")?.let { c -> c.keys().forEach { k -> if (k in ThemeTokens.keys) ThemeTokens.parse(c.optString(k))?.let { colors[k] = it } } }
-        // a wallpaper: a built-in drawn one (art:<id>) or the theme's own picture; anything else is dropped
-        val wallpaper = o.optString("wallpaper").trim().takeIf {
-            it == AppTheme.WALLPAPER_IMAGE || (it.startsWith(AppTheme.WALLPAPER_ART) && themeHasArt(it.removePrefix(AppTheme.WALLPAPER_ART)))
-        }
-        val fade = if (o.has("wallpaper_fade")) o.optDouble("wallpaper_fade").toFloat().takeIf { !it.isNaN() }?.coerceIn(0f, 0.95f) else null
-        return AppTheme(
-            id = o.optString("id").trim(), name = name.take(40), dark = o.optBoolean("dark"),
-            about = o.optString("about").take(200), builtIn = false, base = o.optString("base").ifBlank { null }, colors = colors,
-            wallpaper = wallpaper, wallpaperFade = fade
-        )
-    }
-
-    private fun parseList(raw: String?): List<AppTheme> {
-        if (raw.isNullOrBlank()) return emptyList()
-        val arr = JSONArray(raw)
-        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { fromJson(it) }?.takeIf { it.id.isNotBlank() } }
-    }
-
-    private fun persist() {
-        val arr = JSONArray().apply { customThemes.forEach { put(toJson(it)) } }
-        prefs?.edit()?.putString("custom", arr.toString())?.apply()
-        synchronized(this) { cache.clear() }
-        cachedColors = null
     }
 }
 
@@ -334,8 +180,7 @@ class ThemeColors(scheme: ColorScheme, map: Map<String, Long>) {
 }
 
 /**
- * The colors of the theme on screen, by role. Use these instead of fixed colors: they follow every theme change.
- * (Reading them during composition or drawing subscribes to changes, like any Compose state.)
+ * The active palette colors, by role.
  */
 object AppColors {
     val primary: Color get() = ThemeManager.colors.primary
@@ -392,13 +237,8 @@ object AppColors {
     val terminalFg: Color get() = ThemeManager.colors.terminalFg
     val terminalCursor: Color get() = ThemeManager.colors.terminalCursor
 
-    /** Whether the terminal is light (the light themes with a wallpaper have one): what is drawn on [terminalBg] must be dark. */
     val terminalIsLight: Boolean get() = terminalBg.luminance() > 0.5f
 
-    /**
-     * Text or an icon drawn on [terminalBg]: [onDark] (what it always was) on a dark terminal; on a light terminal the
-     * terminal's own text color instead, [lightAlpha] strong for quieter text (keeping [onDark]'s own alpha).
-     */
     fun onTerminal(onDark: Color, lightAlpha: Float = 1f): Color =
         if (terminalIsLight) terminalFg.copy(alpha = onDark.alpha * lightAlpha) else onDark
 

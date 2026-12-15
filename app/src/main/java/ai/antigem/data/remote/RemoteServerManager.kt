@@ -398,7 +398,6 @@ object RemoteServerManager {
     /** Defaults shown in Settings (and used when a field is left blank). `~` is the SSH user's home on the server. */
     const val DEFAULT_AGY_BIN = "~/.local/bin/agy"
     const val DEFAULT_CLAUDE_BIN = "~/.local/bin/claude"
-    const val DEFAULT_OPENCODE_BIN = "~/.opencode/bin/opencode"
     const val DEFAULT_CODEX_BIN = "~/.local/bin/codex"
     fun defaultBridgeBin(installDir: String): String =
         "~/" + installDir.trim().trim('/').ifBlank { ".antigem" } + "/agy_ide_bridge"
@@ -408,7 +407,6 @@ object RemoteServerManager {
 
     private fun effectiveAgyBin(prefs: AuthPreferences): String = prefs.getRemoteAgyBinSync().trim().ifBlank { DEFAULT_AGY_BIN }
     private fun effectiveClaudeBin(prefs: AuthPreferences): String = prefs.getRemoteClaudeBinSync().trim().ifBlank { DEFAULT_CLAUDE_BIN }
-    private fun effectiveOpenCodeBin(prefs: AuthPreferences): String = prefs.getRemoteOpenCodeBinSync().trim().ifBlank { DEFAULT_OPENCODE_BIN }
     private fun effectiveCodexBin(prefs: AuthPreferences): String = prefs.getRemoteCodexBinSync().trim().ifBlank { DEFAULT_CODEX_BIN }
 
     private fun serverHome(s: Session): String {
@@ -466,7 +464,7 @@ object RemoteServerManager {
     /** Where the app expects the bridge binary on the server (with `~` for the home folder). */
     fun bridgeBinaryPath(context: Context): String = effectiveBridgeBin(AuthPreferences(context))
 
-    private fun launchScript(context: Context, bin: String, agyPath: String?, claudePath: String?, openCodePath: String? = null, codexPath: String? = null): String {
+    private fun launchScript(context: Context, bin: String, agyPath: String?, claudePath: String?, codexPath: String? = null): String {
         val prefs = AuthPreferences(context)
         val installDir = bin.substringBeforeLast('/')
         val p = plan(context)
@@ -484,7 +482,6 @@ object RemoteServerManager {
             append(" --tz-offset ").append(tz)
             if (agyEnabled && agyPath != null) append(" --bin ").append(q(agyPath))
             if (claudeEnabled && claudePath != null) append(" --claude-bin ").append(q(claudePath))
-            if (ai.antigem.domain.model.AgentKind.OPENCODE in enabledAgents && openCodePath != null) append(" --opencode-bin ").append(q(openCodePath))
             if (ai.antigem.domain.model.AgentKind.CODEX in enabledAgents && codexPath != null) append(" --codex-bin ").append(q(codexPath))
             append(ai.antigem.data.agent.AgentPreferences.bridgeFlags(context))
         }
@@ -494,8 +491,7 @@ object RemoteServerManager {
         // fixes the modes older versions left. Only these files: the bridge and the agents keep the server's umask.
         val privateFiles = listOf(
             ".gemini/config/mcp_config.json", ".gemini/antigravity/mcp_config.json", ".claude.json",
-            ".codex/config.toml", ".config/opencode/opencode.json", ".config/opencode/opencode.jsonc",
-            ".config/opencode/config.json"
+            ".codex/config.toml"
         ).joinToString(" ") { "\"${'$'}HOME/$it\"" }
         return """
             export PATH="${'$'}HOME/.local/bin:${'$'}HOME/.gemini/bin:${'$'}HOME/.antigravity/bin:/usr/local/bin:${'$'}PATH"
@@ -616,7 +612,6 @@ object RemoteServerManager {
                 val enabledAgents = ai.antigem.data.agent.AgentPreferences.enabledSync(context)
                 val agyPath = agentPathOrNull(s, expandHome(effectiveAgyBin(prefs), home))
                 val claudePath = agentPathOrNull(s, expandHome(effectiveClaudeBin(prefs), home))
-                val openCodePath = agentPathOrNull(s, expandHome(effectiveOpenCodeBin(prefs), home))
                 val codexPath = agentPathOrNull(s, expandHome(effectiveCodexBin(prefs), home))
                 // the token goes to the bridge in a 0600 file, not on its command line (launchScript)
                 writePrivateFile(s, tokenDir(home), TOKEN_FILE, AuthPreferences.currentSecurityToken.toByteArray())
@@ -626,7 +621,7 @@ object RemoteServerManager {
                 stopServerProcesses(s, context, graceful = force)
 
                 _detail.value = L.remote.serverManager.startingTheBridge
-                val (code, out) = exec(s, launchScript(context, bin, agyPath, claudePath, openCodePath, codexPath), 30_000)
+                val (code, out) = exec(s, launchScript(context, bin, agyPath, claudePath, codexPath), 30_000)
                 if (code != 0) throw IllegalStateException(L.remote.serverManager.couldNotStartTheBridgeOut(out))
 
                 _detail.value = L.remote.serverManager.waitingForTheBridge

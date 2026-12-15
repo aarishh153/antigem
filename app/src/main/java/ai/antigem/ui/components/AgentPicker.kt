@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,49 +38,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.antigem.domain.model.AgentKind
 import ai.antigem.i18n.L
-import ai.antigem.ui.jarvis.Cyan
-import ai.antigem.ui.jarvis.JarvisBotIcon
 
 val ClaudeAccent = Color(0xFFD97757)
 
 /** Antigravity's color across the app (same blue as its settings group). */
 val AgyAccent = Color(0xFF3B82F6)
 
-/** OpenCode's color across the app. */
-val OpenCodeAccent = Color(0xFF10B981)
-
 /** Codex's color across the app. */
 val CodexAccent = Color(0xFF8B5CF6)
-
-/** The Local agent's (on-device models) color across the app. */
-val LocalAccent = Color(0xFF0EA5E9)
-
-/** DeepSeek Harness's color across the app (DeepSeek's blue). */
-val DshAccent = Color(0xFF4D6BFE)
 
 fun AgentKind.label(): String = when (this) {
     AgentKind.AGY -> L.common.antigravity
     AgentKind.CLAUDE -> L.common.claudeCode
-    AgentKind.OPENCODE -> "OpenCode"
     AgentKind.CODEX -> L.common.codex
-    AgentKind.LOCAL -> L.common.onDevice
-    AgentKind.DSH -> L.common.deepseekHarness
 }
 
 fun AgentKind.accent(): Color = when (this) {
     AgentKind.AGY -> AgyAccent
     AgentKind.CLAUDE -> ClaudeAccent
-    AgentKind.OPENCODE -> OpenCodeAccent
     AgentKind.CODEX -> CodexAccent
-    AgentKind.LOCAL -> LocalAccent
-    AgentKind.DSH -> DshAccent
 }
 
 /**
  * Picker for the agent of a new chat: a row of round badges (the agent's logo, its name below, a ring
  * on the chosen one). [statusColors] adds each agent's status dot and [statusLabels] its status for TalkBack.
- * [onNewJarvisChat] adds a Jarvis button at the end. The row appears when there are at least two agent choices
- * or a Jarvis button. All badges scroll together when the row exceeds the available width.
+ * The row appears when there are at least two agent choices (or a Teams shortcut). All badges scroll together
+ * when the row exceeds the available width.
  */
 @Composable
 fun AgentPicker(
@@ -93,13 +73,12 @@ fun AgentPicker(
     agents: Collection<AgentKind> = AgentKind.entries,
     statusColors: Map<AgentKind, Color> = emptyMap(),
     statusLabels: Map<AgentKind, String> = emptyMap(),
-    onNewJarvisChat: (() -> Unit)? = null,
     teamsSelected: Boolean = false,
     onOpenTeams: (() -> Unit)? = null
 ) {
-    if (agents.size < 2 && onNewJarvisChat == null && onOpenTeams == null) return
+    if (agents.size < 2 && onOpenTeams == null) return
     val visibleAgents = AgentKind.entries.filter { it in agents }
-    val itemCount = visibleAgents.size + (if (onNewJarvisChat != null) 1 else 0) + (if (onOpenTeams != null) 1 else 0)
+    val itemCount = visibleAgents.size + (if (onOpenTeams != null) 1 else 0)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -117,18 +96,6 @@ fun AgentPicker(
                 statusLabel = statusLabels[agent],
                 onClick = { onSelect(agent) }
             )
-        }
-        if (onNewJarvisChat != null) {
-            val description = L.drawer.chatHistoryDrawer.newJarvisChat
-            ChatPickerBadge(
-                label = L.common.jarvis,
-                background = Cyan.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surface),
-                modifier = Modifier
-                    .clickable(role = Role.Button, onClick = onNewJarvisChat)
-                    .semantics { contentDescription = description }
-            ) {
-                JarvisBotIcon(28.dp)
-            }
         }
         if (onOpenTeams != null) {
             val teamsAccent = ai.antigem.ui.teams.TeamsAccent
@@ -178,15 +145,11 @@ private fun AgentBadge(
     onClick: () -> Unit
 ) {
     val accent = agent.accent()
-    val badgeColor = when {
-        agent == AgentKind.LOCAL -> if (isSelected) accent else accent.copy(alpha = 0.14f)
-        else -> accent.copy(alpha = if (isSelected) 0.22f else 0.14f)
-            .compositeOver(MaterialTheme.colorScheme.surface)
-    }
+    val badgeColor = accent.copy(alpha = if (isSelected) 0.22f else 0.14f)
+        .compositeOver(MaterialTheme.colorScheme.surface)
     val name = agent.label()
     val badgeLabel = when (agent) {
         AgentKind.CLAUDE -> L.common.claude
-        AgentKind.DSH -> "DeepSeek"
         else -> name
     }
     val description = if (statusLabel.isNullOrBlank()) name else "$name, $statusLabel"
@@ -199,11 +162,7 @@ private fun AgentBadge(
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
             .semantics { contentDescription = description }
     ) {
-        if (agent == AgentKind.LOCAL) {
-            Icon(Icons.Outlined.PhoneAndroid, null, tint = if (isSelected) Color.White else accent, modifier = Modifier.size(20.dp))
-        } else {
-            AgentLogo(agent, Modifier.size(28.dp), background = badgeColor)
-        }
+        AgentLogo(agent, Modifier.size(28.dp), background = badgeColor)
     }
 }
 

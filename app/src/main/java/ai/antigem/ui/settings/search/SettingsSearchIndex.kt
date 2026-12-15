@@ -5,20 +5,20 @@ import java.text.Normalizer
 
 /**
  * Settings search: what can be found and how a query finds it. Everything is in memory: the rows come from the index
- * the build writes (GeneratedSettingsIndex), the pages from [SettingsSection] and the agents' page enums, a few lists
- * (themes, languages, pets, MCP servers) from the app. The search texts are folded once per language; a keystroke
+ * the build writes (GeneratedSettingsIndex), the pages from [SettingsSection] and the agents' page enums, plus dynamic lists
+ * (languages, MCP servers) from the app. The search texts are folded once per language; a keystroke
  * then scans about a thousand short strings, well under a millisecond.
  */
 internal class SettingsIndexEntry(
     /** The same in every language (recently opened results are kept by it). */
     val id: String,
     val section: SettingsSection,
-    /** A sub-page of [section]: a ClaudeSettingsPage / OpenCodeSettingsPage / CodexSettingsPage / DshSettingsPage name, or a pet id. */
+    /** A sub-page of [section]: a ClaudeSettingsPage / CodexSettingsPage name. */
     val page: String?,
     val title: String,
     val hint: String?,
     val keywords: String,
-    /** The Jarvis setting key whose value the result shows. */
+    /** Live setting key whose current value the search result shows. */
     val jarvis: String?,
     val kind: Kind,
     /** Where it is, e.g. "Agents › Chat alerts"; the page itself is not in it for [Kind.PAGE]. */
@@ -65,7 +65,7 @@ internal class SettingsSearchIndex(entries: List<SettingsIndexEntry>) {
                 titleRange(it, t)?.let { r -> (ranges ?: ArrayList<IntRange>().also { l -> ranges = l }).add(r) }
             }
             if (!ok) continue
-            // the page itself before the rows in it; shorter titles first among equals ("Theme" before "Theme mode")
+            // the page itself before the rows in it; shorter titles first among equals ("Language" before "App language")
             if (it.e.kind == SettingsIndexEntry.Kind.PAGE) total += 6
             total -= (it.title.length / 12).coerceAtMost(5)
             hits += SettingsHit(it.e, total, ranges.orEmpty())

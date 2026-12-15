@@ -21,7 +21,6 @@ import javax.crypto.spec.SecretKeySpec
 object AppIntentKey {
     const val EXTRA_SIG = "ai.antigem.extra.SIG"
 
-    const val JARVIS_TALK = "jarvis-talk"
     const val VOICE_CALL = "voice-call"
     const val OPEN_OWN_URI = "open-own-uri"
     fun miniAppNotification(appId: String, tag: String, action: String) = "miniapp-notif:$appId:$tag:$action"
@@ -31,7 +30,7 @@ object AppIntentKey {
 
     @Volatile private var cachedKey: String? = null
 
-    /** The raw key (only [ai.antigem.data.homescreen.HomeLinks] needs it, to recognize links made before signatures). */
+    /** Returns the per-app HMAC key used to sign internal launch intents. */
     @Synchronized
     internal fun key(context: Context): String {
         cachedKey?.let { return it }

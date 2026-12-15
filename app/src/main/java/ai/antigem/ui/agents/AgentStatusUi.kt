@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.antigem.data.agent.claude.ClaudeCliStatus
 import ai.antigem.data.agent.claude.ClaudeStatus
-import ai.antigem.data.agent.opencode.OpenCodeState
 import ai.antigem.data.agent.codex.CodexState
 import ai.antigem.data.remote.AgyHubClient
 import ai.antigem.data.remote.SystemConnectionState
@@ -190,39 +189,6 @@ fun claudeStatusEntry(
     }
 }
 
-fun openCodeStatusEntry(
-    state: ai.antigem.data.agent.opencode.OpenCodeState,
-    status: ai.antigem.data.agent.opencode.OpenCodeStatus?,
-    serverRestarting: Boolean,
-    onSetup: () -> Unit,
-    onRestartServer: () -> Unit,
-    onRetry: () -> Unit
-): AgentStatusEntry {
-    val color = when (state) {
-        OpenCodeState.READY -> SystemStatus.READY.dotColor
-        OpenCodeState.CHECKING -> SystemStatus.STARTING.dotColor
-        OpenCodeState.OFFLINE, OpenCodeState.DISABLED, OpenCodeState.OUTDATED -> SystemStatus.OFFLINE.dotColor
-        else -> ClaudeStatus.ERROR.dotColor
-    }
-    if (serverRestarting) {
-        return AgentStatusEntry(AgentKind.OPENCODE, L.common.restarting, SystemStatus.STARTING.dotColor, L.agents.agentStatusUi.theLocalServerIsRestarting, pending = true)
-    }
-    fun entry(detail: String? = null, action: AgentStatusAction? = null) = AgentStatusEntry(
-        AgentKind.OPENCODE, state.label, color, detail, action,
-        pending = state == OpenCodeState.CHECKING,
-        isReady = state == OpenCodeState.READY
-    )
-    return when (state) {
-        OpenCodeState.CHECKING -> entry(L.agents.agentStatusUi.startingWaitingForTheServer)
-        OpenCodeState.READY -> entry(listOfNotNull(status?.version?.let { "OpenCode $it" }, if (status?.running == true) "running" else L.agents.agentStatusUi.startsWithTheFirstMessage).joinToString(" · "))
-        OpenCodeState.NOT_INSTALLED -> entry(L.agents.agentStatusUi.opencodeIsNotInstalledYetThe, AgentStatusAction(L.common.install, onSetup))
-        OpenCodeState.DISABLED -> entry(L.agents.agentStatusUi.theServerWasStartedWithOpencode, AgentStatusAction(L.common.restart, onRestartServer))
-        OpenCodeState.OUTDATED -> entry(L.agents.agentStatusUi.thisServerHasNoOpencodeSupport, AgentStatusAction(L.common.restart, onRestartServer))
-        OpenCodeState.OFFLINE -> entry(L.agents.agentStatusUi.theServerIsNotRunning, AgentStatusAction(L.common.start, onRestartServer))
-        OpenCodeState.ERROR -> entry(status?.error, AgentStatusAction(L.common.retry, onRetry))
-    }
-}
-
 fun codexStatusEntry(
     state: ai.antigem.data.agent.codex.CodexState,
     status: ai.antigem.data.agent.codex.CodexStatus?,
@@ -273,39 +239,6 @@ fun codexStatusEntry(
     }
 }
 
-fun dshStatusEntry(
-    state: ai.antigem.data.agent.dsh.DshState,
-    status: ai.antigem.data.agent.dsh.DshStatus?,
-    serverRestarting: Boolean,
-    onSetup: () -> Unit,
-    onRestartServer: () -> Unit,
-    onRetry: () -> Unit
-): AgentStatusEntry {
-    val color = when (state) {
-        ai.antigem.data.agent.dsh.DshState.READY -> SystemStatus.READY.dotColor
-        ai.antigem.data.agent.dsh.DshState.CHECKING -> SystemStatus.STARTING.dotColor
-        ai.antigem.data.agent.dsh.DshState.OFFLINE, ai.antigem.data.agent.dsh.DshState.DISABLED, ai.antigem.data.agent.dsh.DshState.OUTDATED -> SystemStatus.OFFLINE.dotColor
-        else -> ClaudeStatus.ERROR.dotColor
-    }
-    if (serverRestarting) {
-        return AgentStatusEntry(AgentKind.DSH, L.common.restarting, SystemStatus.STARTING.dotColor, L.agents.agentStatusUi.theLocalServerIsRestarting, pending = true)
-    }
-    fun entry(detail: String? = null, action: AgentStatusAction? = null) = AgentStatusEntry(
-        AgentKind.DSH, state.label, color, detail, action,
-        pending = state == ai.antigem.data.agent.dsh.DshState.CHECKING,
-        isReady = state == ai.antigem.data.agent.dsh.DshState.READY
-    )
-    return when (state) {
-        ai.antigem.data.agent.dsh.DshState.CHECKING -> entry(L.agents.agentStatusUi.startingWaitingForTheServer)
-        ai.antigem.data.agent.dsh.DshState.READY -> entry(status?.version?.takeIf { it.isNotBlank() }?.let { L.agents.agentStatusUi.dshVersion(it) })
-        ai.antigem.data.agent.dsh.DshState.NOT_INSTALLED -> entry(L.agents.agentStatusUi.deepseekHarnessIsNotInstalledYet, AgentStatusAction(L.common.install, onSetup))
-        ai.antigem.data.agent.dsh.DshState.DISABLED -> entry(L.agents.agentStatusUi.theServerWasStartedWithDeepseek, AgentStatusAction(L.common.restart, onRestartServer))
-        ai.antigem.data.agent.dsh.DshState.OUTDATED -> entry(L.agents.agentStatusUi.thisServerHasNoDeepseekHarness, AgentStatusAction(L.common.restart, onRestartServer))
-        ai.antigem.data.agent.dsh.DshState.OFFLINE -> entry(L.agents.agentStatusUi.theServerIsNotRunning, AgentStatusAction(L.common.start, onRestartServer))
-        ai.antigem.data.agent.dsh.DshState.ERROR -> entry(status?.error, AgentStatusAction(L.common.retry, onRetry))
-    }
-}
-
 fun claudePlanLabel(raw: String): String = when (raw.lowercase()) {
     "pro" -> L.agents.agentStatusUi.pro
     "max" -> L.agents.agentStatusUi.max
@@ -323,7 +256,7 @@ fun AgentStatusDot(top: Color, bottom: Color?, modifier: Modifier = Modifier, si
     AgentStatusDot(listOfNotNull(top, bottom), modifier, size, pulsing)
 
 /**
- * Connection dot for up to three agents, one slice each in the order given (Antigravity, Claude Code, OpenCode):
+ * Connection dot for up to three agents, one slice each in the order given (Antigravity, Claude Code, Codex):
  * one agent is a solid dot, two are an upper and a lower half, three are thirds (top, lower right, lower left).
  * Agents in the same state draw one solid dot.
  */
@@ -354,7 +287,7 @@ fun AgentStatusDot(colors: List<Color>, modifier: Modifier = Modifier, size: Dp 
 @Composable
 fun AgentMark(agent: AgentKind, modifier: Modifier = Modifier, size: Dp = 32.dp, statusColor: Color? = null) {
     val badgeTint = agent.accent().copy(alpha = 0.15f)
-    val logoSize = size * (if (agent == AgentKind.LOCAL) 0.52f else 0.65f)
+    val logoSize = size * 0.65f
     Box(modifier.size(size)) {
         Box(
             Modifier.size(size).clip(CircleShape).background(badgeTint).clearAndSetSemantics { },
@@ -451,11 +384,9 @@ fun AgentStatusIndicator(
     val talkBackOn = rememberTalkBackOn()
     val agy = entries.find { it.agent == AgentKind.AGY }
     val claude = entries.find { it.agent == AgentKind.CLAUDE }
-    val openCode = entries.find { it.agent == AgentKind.OPENCODE }
     val codex = entries.find { it.agent == AgentKind.CODEX }
-    val dsh = entries.find { it.agent == AgentKind.DSH }
     // one slice per enabled agent
-    val colors = listOfNotNull(agy, claude, openCode, codex, dsh).map { it.color }
+    val colors = listOfNotNull(agy, claude, codex).map { it.color }
     Box(
         modifier = modifier
             .a11yMinTouchTarget(talkBackOn)

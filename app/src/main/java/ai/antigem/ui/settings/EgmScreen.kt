@@ -82,8 +82,7 @@ fun EgmEntryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * Settings → Agents → EGM: installs Google's Elephant-Goldfish Model ([EgmManager]) and sets how its slash commands
- * run: which reviewers, how many at once, re-reviews, where the documents go, who the Elephant is in a Jarvis chat,
- * and the instructions each command sends.
+ * run: which reviewers, how many at once, re-reviews, where the documents go, and the instructions each command sends.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -98,8 +97,7 @@ fun EgmScreen(cardBg: Color, cardBorder: BorderStroke) {
     val settings by EgmManager.settings.collectAsState()
     val busy = state.busy
     var confirmRemove by remember { mutableStateOf(false) }
-    // true: the Jarvis instructions, false: the normal-chat ones
-    var editTemplate by remember { mutableStateOf<Boolean?>(null) }
+    var editTemplate by remember { mutableStateOf(false) }
     val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
 
     Column(
@@ -269,30 +267,10 @@ fun EgmScreen(cardBg: Color, cardBorder: BorderStroke) {
             }
         }
 
-        SearchableSetting(SettingsSection.EGM, L.common.jarvis, hint = L.settings.egm.whoIsTheElephantWritesAnd, keywords = "elephant planner writer") {
-            EgmCard(L.common.jarvis, cardBg, cardBorder) {
-                Hint(L.settings.egm.whoIsTheElephantWritesAnd)
-                EgmManager.Elephant.entries.forEach { e ->
-                    Row(
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier.fillMaxWidth().clickable { EgmManager.update { it.copy(elephant = e) } }
-                    ) {
-                        RadioButton(selected = settings.elephant == e, onClick = null, modifier = Modifier.padding(top = 2.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(e.label, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
-                            Text(e.description, fontSize = 11.5.sp, color = muted)
-                        }
-                    }
-                }
-            }
-        }
-
         SearchableSetting(SettingsSection.EGM, L.settings.egm.instructions, hint = L.settings.egm.whatEachCommandTellsTheAgent, keywords = "template prompt") {
             EgmCard(L.settings.egm.instructions, cardBg, cardBorder) {
                 Hint(L.settings.egm.whatEachCommandTellsTheAgent)
-                EgmTemplateRow(L.settings.egm.normalChats, settings.chatTemplate != EgmManager.DEFAULT_CHAT_TEMPLATE) { editTemplate = false }
-                EgmTemplateRow(L.settings.egm.jarvisChats, settings.jarvisTemplate != EgmManager.DEFAULT_JARVIS_TEMPLATE) { editTemplate = true }
+                EgmTemplateRow(L.settings.egm.normalChats, settings.chatTemplate != EgmManager.DEFAULT_CHAT_TEMPLATE) { editTemplate = true }
                 Hint(L.settings.egm.rulesForThePlannerAndThe)
                 Mono(EgmManager.adapterDir.absolutePath)
             }
@@ -326,8 +304,8 @@ fun EgmScreen(cardBg: Color, cardBorder: BorderStroke) {
         )
     }
 
-    editTemplate?.let { jarvis ->
-        EgmTemplateDialog(jarvis, if (jarvis) settings.jarvisTemplate else settings.chatTemplate) { editTemplate = null }
+    if (editTemplate) {
+        EgmTemplateDialog(settings.chatTemplate) { editTemplate = false }
     }
 }
 
@@ -350,7 +328,7 @@ private fun EgmCard(
     }
 }
 
-/** How to use the commands: which one when, an example of each, normal chat vs Jarvis chat, a run's course, tips. Folds up. */
+/** How to use the commands: which one when, an example of each, a run's course, tips. Folds up. */
 @Composable
 private fun EgmGuideCard(cardBg: Color, cardBorder: BorderStroke, artifactDir: String, liteNote: String?) {
     var open by remember { mutableStateOf(false) }
@@ -387,10 +365,6 @@ private fun EgmGuideCard(cardBg: Color, cardBorder: BorderStroke, artifactDir: S
                 L.settings.egm.theReviewersCheckTheDocumentAnd,
                 "/egm-review docs/sync-design.md"
             )
-
-            EgmGuideHeading(L.settings.egm.normalChatOrJarvisChat)
-            Hint(L.settings.egm.normalChatClaudeCodeCodexThe)
-            Hint(L.settings.egm.jarvisChatJarvisTabAJarvis)
 
             EgmGuideHeading(L.settings.egm.duringARun)
             Hint(
@@ -490,17 +464,14 @@ private fun EgmTemplateRow(title: String, changed: Boolean, onClick: () -> Unit)
 }
 
 @Composable
-private fun EgmTemplateDialog(jarvis: Boolean, current: String, onDismiss: () -> Unit) {
-    var text by remember(jarvis) { mutableStateOf(current) }
+private fun EgmTemplateDialog(current: String, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (jarvis) L.settings.egm.instructionsForJarvisChats else L.settings.egm.instructionsForNormalChats, fontWeight = FontWeight.Bold) },
+        title = { Text(L.settings.egm.instructionsForNormalChats, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Hint(
-                    if (jarvis) L.settings.egm.sentAfterTheRunsFactsEgms
-                    else L.settings.egm.sentAfterTheRunsFactsEgms2
-                )
+                Hint(L.settings.egm.sentAfterTheRunsFactsEgms2)
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -508,14 +479,14 @@ private fun EgmTemplateDialog(jarvis: Boolean, current: String, onDismiss: () ->
                     modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 420.dp)
                 )
                 TextButton(
-                    onClick = { text = if (jarvis) EgmManager.DEFAULT_JARVIS_TEMPLATE else EgmManager.DEFAULT_CHAT_TEMPLATE },
+                    onClick = { text = EgmManager.DEFAULT_CHAT_TEMPLATE },
                     contentPadding = PaddingValues(0.dp)
                 ) { Text(L.settings.egm.resetToDefault) }
             }
         },
         confirmButton = {
             Button(onClick = {
-                EgmManager.update { if (jarvis) it.copy(jarvisTemplate = text) else it.copy(chatTemplate = text) }
+                EgmManager.update { it.copy(chatTemplate = text) }
                 onDismiss()
             }) { Text(L.common.save) }
         },

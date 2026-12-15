@@ -34,7 +34,6 @@ import ai.antigem.data.local.LocalServerManager
 import ai.antigem.data.local.LocalTerminalManager
 import ai.antigem.ui.bubble.FloatingChatActivity
 import ai.antigem.ui.components.PermissionUtils
-import ai.antigem.ui.components.pet.PetFloating
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -80,7 +79,6 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         const val ACTION_WAKE_UNLOCK = "ai.antigem.service_wake_unlock"
         const val ACTION_STOP_SERVICE = "ai.antigem.service_stop"
 
-        /** A visible chat needs the bridge even when the foreground service already recovered for the pet. */
         internal fun startForChatScreen(context: Context) {
             if (!PermissionUtils.hasNotificationPermission(context)) return
             start(context, fromForeground = true)
@@ -178,8 +176,6 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
 
-        // A restart after a Recents swipe can deliver onTaskRemoved without onStartCommand.
-        serviceScope.launch { PetFloating.attach(this@AntiGemService) }
         observeTerminalSessions()
         observeWorkingChats()
         observeTeams()

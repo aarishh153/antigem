@@ -24,7 +24,7 @@ import ai.antigem.i18n.L
 
 /**
  * Shows the questions of [UserConfirm] (one at a time) on this screen. Put it once in every activity that can be in
- * front while an agent, Jarvis or a mini app works (MainActivity, MiniAppActivity).
+ * front while an agent or a mini app works (MainActivity, MiniAppActivity).
  */
 @Composable
 fun UserConfirmHost() {

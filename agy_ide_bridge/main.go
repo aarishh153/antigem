@@ -28,13 +28,10 @@ import (
 	"gemini-server/pkg/claude"
 	"gemini-server/pkg/codex"
 	"gemini-server/pkg/config"
-	"gemini-server/pkg/dsh"
 	"gemini-server/pkg/handlers"
 	"gemini-server/pkg/hub"
-	"gemini-server/pkg/localllm"
 	"gemini-server/pkg/memory"
 	"gemini-server/pkg/nativehost"
-	"gemini-server/pkg/opencode"
 	"gemini-server/pkg/plugins"
 	"gemini-server/pkg/relocate"
 	"gemini-server/pkg/runlog"
@@ -53,9 +50,7 @@ Flags:
   -u, --unpatch             Unpatch AGY binary back to standard header and exit (do not start server)
   --bin <path>              Custom path to AGY binary (for --unpatch or custom setups)
   --claude-bin <path>       Custom path to the Claude Code CLI (default: claude on PATH)
-  --opencode-bin <path>     Custom path to the OpenCode CLI (default: opencode on PATH or ~/.opencode/bin)
   --codex-bin <path>        Custom path to the Codex CLI (default: codex on PATH or ~/.local/bin)
-  --dsh-bin <path>          Custom DeepSeek Harness dsh executable (default: the app-installed one in ~/.local/share/dsh)
   -t, --token <token>       12-character security token for API & AGY CSRF obfuscation
                             (without it: the one saved in ~/.antigem_bridge/csrf_token.txt, or a new one)
   --show-token              Print the full token in the banner even when the output is not a terminal
@@ -68,9 +63,7 @@ Flags:
   --tz <location>           Timezone location name (e.g. Asia/Kathmandu)
   --no-hub                  Skip launching AGY Hub (run IDE server only)
   --no-claude               Disable Claude Code (no /api/claude endpoints, never runs the claude CLI)
-  --no-opencode             Disable OpenCode (no /api/opencode endpoints, never runs the opencode CLI)
   --no-codex                Disable Codex (no /api/codex endpoints, never runs the codex CLI)
-  --no-dsh                  Disable DeepSeek Harness (no /api/dsh endpoints, never runs dsh)
   --no-agy-patch            Never patch the agy binary (desktop): the hub keeps the standard x-codeium-csrf-token header
   --no-telemetry            Block AGY hub Clearcut uploads through an authenticated loopback proxy
   --agy-data-dir <name>     agy history folder under ~/.gemini (default antigravity-cli; antigravity, antigravity-ide)
@@ -178,12 +171,8 @@ func main() {
 	var customAgyBin string
 	var customClaudeBin string
 	var noClaude bool
-	var customOpenCodeBin string
-	var noOpenCode bool
 	var customCodexBin string
 	var noCodex bool
-	var customDshBin string
-	var noDsh bool
 	var noAgyPatch bool
 	var noTelemetry bool
 	var forceStart bool
@@ -233,15 +222,6 @@ func main() {
 			skipHub = true
 		case arg == "--no-claude":
 			noClaude = true
-		case strings.HasPrefix(arg, "--opencode-bin="):
-			customOpenCodeBin = strings.TrimPrefix(arg, "--opencode-bin=")
-		case arg == "--opencode-bin":
-			if i+1 < len(os.Args) {
-				customOpenCodeBin = os.Args[i+1]
-				i++
-			}
-		case arg == "--no-opencode":
-			noOpenCode = true
 		case strings.HasPrefix(arg, "--codex-bin="):
 			customCodexBin = strings.TrimPrefix(arg, "--codex-bin=")
 		case arg == "--codex-bin":
@@ -251,15 +231,6 @@ func main() {
 			}
 		case arg == "--no-codex":
 			noCodex = true
-		case strings.HasPrefix(arg, "--dsh-bin="):
-			customDshBin = strings.TrimPrefix(arg, "--dsh-bin=")
-		case arg == "--dsh-bin":
-			if i+1 < len(os.Args) {
-				customDshBin = os.Args[i+1]
-				i++
-			}
-		case arg == "--no-dsh":
-			noDsh = true
 		case arg == "--no-agy-patch":
 			noAgyPatch = true
 		case arg == "--agy-data-dir":
@@ -417,7 +388,7 @@ func main() {
 	if runLogFile != nil {
 		h.RunLogPath = runLogFile.Path
 	}
-	for name, off := range map[string]bool{"antigravity": skipHub, "claude": noClaude, "opencode": noOpenCode, "codex": noCodex, "dsh": noDsh} {
+	for name, off := range map[string]bool{"antigravity": skipHub, "claude": noClaude, "codex": noCodex} {
 		if off {
 			h.AgentsOff = append(h.AgentsOff, name)
 		}
@@ -438,19 +409,6 @@ func main() {
 		mux.Handle("/api/claude/", claudeMgr)
 	}
 
-	// OpenCode: one `opencode serve` for all its chats, relayed under /api/opencode/x/; off with --no-opencode
-	var openCodeMgr *opencode.Manager
-	if noOpenCode {
-		mux.HandleFunc("/api/opencode/", func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusServiceUnavailable)
-			_, _ = w.Write([]byte(`{"success":false,"disabled":true,"error":"OpenCode is turned off in the app"}`))
-		})
-	} else {
-		openCodeMgr = opencode.NewManager(cfg.HomeDir, cfg.WorkspaceDir, customOpenCodeBin)
-		mux.Handle("/api/opencode/", openCodeMgr)
-	}
-
 	// Codex: one `codex app-server` (JSON-RPC over stdio, no port) for all its chats; off with --no-codex
 	var codexMgr *codex.Manager
 	if noCodex {
@@ -464,21 +422,8 @@ func main() {
 		mux.Handle("/api/codex/", codexMgr)
 	}
 
-	// DeepSeek Harness: installed by the bridge (pinned version, Android fixes) into ~/.local/share/dsh; off with --no-dsh
-	var dshMgr *dsh.Manager
-	if noDsh {
-		mux.HandleFunc("/api/dsh/", func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusServiceUnavailable)
-			_, _ = w.Write([]byte(`{"success":false,"disabled":true,"error":"DeepSeek Harness is turned off in the app"}`))
-		})
-	} else {
-		dshMgr = dsh.NewManager(cfg.HomeDir, cfg.WorkspaceDir, customDshBin)
-		mux.Handle("/api/dsh/", dshMgr)
-	}
-
-	// What every Claude / OpenCode / Codex / DeepSeek Harness chat waits for and how its turns end, sent to the app over /ws as it
-	// changes (its notifications, in-app banner and floating pet), and answers given outside the chat
+	// What every Claude / Codex chat waits for and how its turns end, sent to the app over /ws as it
+	// changes (its notifications and in-app banner), and answers given outside the chat
 	attn := attention.Default()
 	attn.SetSink(wsHub.Broadcast)
 	mux.Handle("/api/attention", attn)
@@ -486,14 +431,8 @@ func main() {
 	if claudeMgr != nil {
 		attn.Handle(attention.Claude, claudeMgr.AnswerAttention)
 	}
-	if openCodeMgr != nil {
-		attn.Handle(attention.OpenCode, openCodeMgr.AnswerAttention)
-	}
 	if codexMgr != nil {
 		attn.Handle(attention.Codex, codexMgr.AnswerAttention)
-	}
-	if dshMgr != nil {
-		attn.Handle(attention.DSH, dshMgr.AnswerAttention)
 	}
 
 	// Project checkpoints: a hidden copy of the project before each chat message (any agent), restore with preview
@@ -515,53 +454,11 @@ func main() {
 		}
 		return hub.InstallerAgyPath()
 	})
-	// Codex's custom providers learn what a model can do from the models.dev catalog OpenCode's providers use
-	if codexMgr != nil && openCodeMgr != nil {
-		oc := openCodeMgr
-		codexMgr.DescribeModels = func(ctx context.Context, entries []map[string]interface{}) []codex.ModelCaps {
-			in := oc.DescribeModels(ctx, entries)
-			out := make([]codex.ModelCaps, len(in))
-			for i, c := range in {
-				out[i] = codex.ModelCaps{Images: c.Images, Reasoning: c.Reasoning, Context: c.Context, Output: c.Output, Detected: c.Detected}
-			}
-			return out
-		}
-	}
-	// DeepSeek Harness's custom providers too (and Ollama's own answer about each model)
-	if dshMgr != nil && openCodeMgr != nil {
-		oc := openCodeMgr
-		dshMgr.DescribeModels = func(ctx context.Context, entries []map[string]interface{}) []dsh.ModelCaps {
-			in := oc.DescribeModels(ctx, entries)
-			out := make([]dsh.ModelCaps, len(in))
-			for i, c := range in {
-				out[i] = dsh.ModelCaps{Images: c.Images, Reasoning: c.Reasoning, Tools: c.Tools, Context: c.Context, Output: c.Output, Detected: c.Detected}
-			}
-			return out
-		}
-		dshMgr.OllamaCaps = func(ctx context.Context, base, key string, entries []map[string]interface{}, nativeList bool) map[string]dsh.ModelCaps {
-			in := opencode.OllamaModelCaps(ctx, base, key, entries, nativeList)
-			if in == nil {
-				return nil
-			}
-			out := make(map[string]dsh.ModelCaps, len(in))
-			for id, c := range in {
-				out[id] = dsh.ModelCaps{Images: c.Images, Reasoning: c.Reasoning, Tools: c.Tools, Context: c.Context, Output: c.Output, Detected: c.Detected}
-			}
-			return out
-		}
-	}
-	// turning skills off and on: Codex keeps it through its app-server, OpenCode in the bridge's OpenCode config
+	// turning skills off and on: Codex keeps it through its app-server
 	if codexMgr != nil {
 		agentSkills.Toggles.CodexCall = codexMgr.Call
 	}
-	if openCodeMgr != nil {
-		agentSkills.Toggles.OpenCodeDisabled = openCodeMgr.DisabledSkills
-		agentSkills.Toggles.OpenCodeSet = openCodeMgr.SetSkillEnabled
-	}
 	mux.Handle("/api/agent-skills/", agentSkills)
-
-	// On-device models (LiteRT-LM, run by the app on the phone's GPU): the runtime and model downloads
-	mux.Handle("/api/localllm/", localllm.NewManager(cfg.HomeDir))
 
 	// REST Endpoints
 	mux.HandleFunc("/api/health", h.HealthHandler)
@@ -918,14 +815,8 @@ func main() {
 	if claudeMgr != nil {
 		claudeMgr.StopAll()
 	}
-	if openCodeMgr != nil {
-		openCodeMgr.StopAll()
-	}
 	if codexMgr != nil {
 		codexMgr.StopAll()
-	}
-	if dshMgr != nil {
-		dshMgr.StopAll()
 	}
 	agyWeb.Close()
 	if hubMgr != nil {

@@ -119,7 +119,7 @@ func TestSafeRemoveAllNeverFollowsSymlinks(t *testing.T) {
 	}
 
 	// 4. Read-only directory inside target is still removed cleanly.
-	roDir := filepath.Join(home, ".dsh", "ro")
+	roDir := filepath.Join(home, ".codex", "ro")
 	roFile := filepath.Join(roDir, "file.txt")
 	if err := os.MkdirAll(roDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -130,11 +130,11 @@ func TestSafeRemoveAllNeverFollowsSymlinks(t *testing.T) {
 	if err := os.Chmod(roDir, 0o500); err != nil {
 		t.Fatal(err)
 	}
-	if err := SafeRemoveAll(home, "", filepath.Join(home, ".dsh")); err != nil {
+	if err := SafeRemoveAll(home, "", filepath.Join(home, ".codex")); err != nil {
 		t.Fatalf("SafeRemoveAll failed on read-only subdir: %v", err)
 	}
-	if _, err := os.Lstat(filepath.Join(home, ".dsh")); !os.IsNotExist(err) {
-		t.Fatal("expected .dsh with read-only subdir removed")
+	if _, err := os.Lstat(filepath.Join(home, ".codex")); !os.IsNotExist(err) {
+		t.Fatal("expected .codex with read-only subdir removed")
 	}
 }
 
@@ -172,7 +172,7 @@ func TestValidateRemovePathBlocksProtectedPaths(t *testing.T) {
 		filepath.Join(home, ".local", "bin", "agy"),
 		filepath.Join(home, ".local", "share", "claude"),
 		filepath.Join(home, ".antigem", "claude-attachments"),
-		filepath.Join(home, ".antigem_bridge", "opencode"),
+		filepath.Join(home, ".antigem_bridge", "codex"),
 		filepath.Join(prefix, "bin", "claude"),
 	}
 	for _, p := range allowed {

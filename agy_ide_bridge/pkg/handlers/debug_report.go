@@ -322,7 +322,7 @@ func debugUptime() float64 {
 	return 0
 }
 
-var debugProcWords = []string{"agy", "antigravity", "claude", "opencode", "codex", "dsh", "node", "bun", "language_server", "bridge"}
+var debugProcWords = []string{"agy", "antigravity", "claude", "codex", "node", "bun", "language_server", "bridge"}
 
 // debugSameUser: the process runs as [uid] (its /proc/<pid>/status "Uid:" line, real uid first).
 func debugSameUser(pid string, uid int) bool {
@@ -796,7 +796,7 @@ var debugNetTargets = []debugNetTarget{
 	{"Antigravity (Google Cloud Code)", "https://cloudcode-pa.googleapis.com/", "antigravity"},
 	{"Claude (Anthropic)", "https://api.anthropic.com/", "claude"},
 	{"Codex (OpenAI)", "https://api.openai.com/", "codex"},
-	{"OpenCode (models.dev)", "https://models.dev/", "opencode"},
+	{"models.dev (Codex custom providers)", "https://models.dev/", "codex"},
 	{"GitHub", "https://api.github.com/", ""},
 }
 

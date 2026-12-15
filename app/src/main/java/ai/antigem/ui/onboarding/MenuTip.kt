@@ -62,8 +62,7 @@ fun MenuTipAnchor(enabled: Boolean, menuOpen: Boolean, content: @Composable () -
     val pending by FirstSetup.menuTip.collectAsState()
     val quiet by StartupGate.quiet.collectAsState()
     // the chat stays composed under the other pages: the tip (a window of its own) only while the chat is the page shown
-    val page by ai.antigem.data.jarvis.JarvisController.screen.collectAsState()
-    val onChat = page == "chat"
+    val onChat by StartupGate.isOnChat.collectAsState()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(menuOpen) { if (menuOpen) FirstSetup.dismissMenuTip() }
     LaunchedEffect(pending, quiet, enabled, onChat) {

@@ -157,12 +157,10 @@ fun AccountsButton(
     claudeStatus: ClaudeCliStatus?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    openCode: AgentStatusEntry? = null,
     codex: AgentStatusEntry? = null,
-    codexEmail: String? = null,
-    dsh: AgentStatusEntry? = null
+    codexEmail: String? = null
 ) {
-    val entries = listOfNotNull(agy, claude, openCode, codex, dsh)
+    val entries = listOfNotNull(agy, claude, codex)
     val needsSignIn = entries.any { it.isSignedOut }
     val single = entries.singleOrNull()
     Surface(
@@ -176,18 +174,14 @@ fun AccountsButton(
             Row(horizontalArrangement = Arrangement.spacedBy((-7).dp)) {
                 agy?.let { AccountAvatar(AgentKind.AGY, it, agyAuth.displayName.firstOrNull(), agyAuth.profilePictureUrl?.takeIf { u -> u.isNotBlank() }) }
                 claude?.let { AccountAvatar(AgentKind.CLAUDE, it, claudeStatus?.auth?.email?.firstOrNull()) }
-                openCode?.let { AccountAvatar(AgentKind.OPENCODE, it, null) }
                 codex?.let { AccountAvatar(AgentKind.CODEX, it, codexEmail?.firstOrNull()) }
-                dsh?.let { AccountAvatar(AgentKind.DSH, it, null) }
             }
             Spacer(Modifier.width(7.dp))
             val text = when {
                 needsSignIn -> L.common.signIn
                 single?.agent == AgentKind.AGY && single.isReady -> agyAuth.displayName.ifBlank { L.common.account }
                 single?.agent == AgentKind.CLAUDE && single.isReady -> claudeStatus?.auth?.email?.substringBefore('@') ?: L.common.account
-                single?.agent == AgentKind.OPENCODE && single.isReady -> "OpenCode"
                 single?.agent == AgentKind.CODEX && single.isReady -> codexEmail?.substringBefore('@') ?: L.common.codex
-                single?.agent == AgentKind.DSH && single.isReady -> L.common.deepseekHarness
                 single != null -> single.label
                 else -> L.agents.accountsUi.accounts
             }
@@ -218,20 +212,12 @@ fun AccountsDialog(
     onClaudeSignOut: () -> Unit,
     onClaudeSettings: () -> Unit,
     onDismiss: () -> Unit,
-    openCode: AgentStatusEntry? = null,
-    /** Version, connected providers, model count. */
-    openCodeFacts: List<String> = emptyList(),
-    onOpenCodeSettings: () -> Unit = {},
     codex: AgentStatusEntry? = null,
     codexAccount: CodexAccount? = null,
     /** Plan, version, usage. */
     codexFacts: List<String> = emptyList(),
     onCodexSignOut: () -> Unit = {},
-    onCodexSettings: () -> Unit = {},
-    dsh: AgentStatusEntry? = null,
-    /** Version, default provider. */
-    dshFacts: List<String> = emptyList(),
-    onDshSettings: () -> Unit = {}
+    onCodexSettings: () -> Unit = {}
 ) {
     // the agent whose Sign out was tapped: asks first
     var confirmSignOut by remember { mutableStateOf<AgentKind?>(null) }
@@ -333,19 +319,9 @@ fun AccountsDialog(
                     }
                 }
 
-                openCode?.let { entry ->
-                    if (agy != null || claude != null) Spacer(Modifier.height(12.dp))
-                    OpenCodeAccountSection(entry, openCodeFacts, onOpenCodeSettings, onDismiss)
-                }
-
                 codex?.let { entry ->
-                    if (agy != null || claude != null || openCode != null) Spacer(Modifier.height(12.dp))
+                    if (agy != null || claude != null) Spacer(Modifier.height(12.dp))
                     CodexAccountSection(entry, codexAccount, codexFacts, { confirmSignOut = AgentKind.CODEX }, onCodexSettings, onDismiss)
-                }
-
-                dsh?.let { entry ->
-                    if (agy != null || claude != null || openCode != null || codex != null) Spacer(Modifier.height(12.dp))
-                    DshAccountSection(entry, dshFacts, onDshSettings, onDismiss)
                 }
             }
         }
@@ -417,50 +393,6 @@ private fun CodexAccountSection(
                     it.onClick()
                     onDismiss()
                 }
-            }
-        }
-        SectionButton(L.common.settings, Icons.Outlined.Settings) {
-            onSettings()
-            onDismiss()
-        }
-    }
-}
-
-@Composable
-private fun DshAccountSection(entry: AgentStatusEntry, facts: List<String>, onSettings: () -> Unit, onDismiss: () -> Unit) {
-    AccountSection(
-        entry = entry,
-        avatar = { AccountAvatar(AgentKind.DSH, entry, null, size = 44.dp) },
-        title = AgentKind.DSH.label(),
-        subtitle = null,
-        facts = facts
-    ) {
-        if (!entry.isReady) entry.action?.let {
-            SectionButton(it.label, primary = AgentKind.DSH.accent()) {
-                it.onClick()
-                onDismiss()
-            }
-        }
-        SectionButton(L.common.settings, Icons.Outlined.Settings) {
-            onSettings()
-            onDismiss()
-        }
-    }
-}
-
-@Composable
-private fun OpenCodeAccountSection(entry: AgentStatusEntry, facts: List<String>, onSettings: () -> Unit, onDismiss: () -> Unit) {
-    AccountSection(
-        entry = entry,
-        avatar = { AccountAvatar(AgentKind.OPENCODE, entry, null, size = 44.dp) },
-        title = AgentKind.OPENCODE.label(),
-        subtitle = null,
-        facts = facts
-    ) {
-        if (!entry.isReady) entry.action?.let {
-            SectionButton(it.label, primary = AgentKind.OPENCODE.accent()) {
-                it.onClick()
-                onDismiss()
             }
         }
         SectionButton(L.common.settings, Icons.Outlined.Settings) {

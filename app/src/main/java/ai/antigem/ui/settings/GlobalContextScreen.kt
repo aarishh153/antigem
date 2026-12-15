@@ -70,7 +70,7 @@ fun GlobalContextEntryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * Settings → Agents → Global context: the app's built-in context (read-only, can be turned off) and the user's own
- * entries, each sent in the first message of a chat or with every message, and to Jarvis only when allowed.
+ * entries, each sent in the first message of a chat or with every message.
  */
 @Composable
 fun GlobalContextScreen() {
@@ -194,7 +194,6 @@ private fun EntryCard(e: GlobalContext.Entry, onToggle: (Boolean) -> Unit, onCli
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Chip(if (e.everyMessage) L.settings.globalContext.everyMessage else L.settings.globalContext.firstMessage, highlight = e.everyMessage)
-                    if (e.forJarvis) Chip(L.settings.globalContext.jarvisToo, highlight = false)
                 }
             }
             // the card itself opens the entry: TalkBack names the switch after it
@@ -223,7 +222,6 @@ private fun EntryEditor(
     var title by remember { mutableStateOf(entry.title) }
     var text by remember { mutableStateOf(entry.text) }
     var everyMessage by remember { mutableStateOf(entry.everyMessage) }
-    var forJarvis by remember { mutableStateOf(entry.forJarvis) }
     var confirmDelete by remember { mutableStateOf(false) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -250,27 +248,12 @@ private fun EntryEditor(
                 Text(L.settings.globalContext.whenToSend, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 WhenOption(L.settings.globalContext.firstMessageOfEachChat, L.settings.globalContext.enoughForMostThingsSentAgain, !everyMessage) { everyMessage = false }
                 WhenOption(L.settings.globalContext.everyMessage, L.settings.globalContext.forRulesTheAgentMustNever, everyMessage) { everyMessage = true }
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { forJarvis = !forJarvis }.semantics { role = Role.Switch; toggleableState = ToggleableState(forJarvis) }.padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(L.settings.globalContext.alsoForJarvis, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        Text(
-                            L.settings.globalContext.jarvisHasStrictRulesOfIts,
-                            fontSize = 11.5.sp, lineHeight = 15.sp, color = muted
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Switch(checked = forJarvis, onCheckedChange = { forJarvis = it }, modifier = Modifier.mergedIntoRow())
-                }
             }
         },
         confirmButton = {
             Button(
                 enabled = text.isNotBlank(),
-                onClick = { onSave(entry.copy(title = title.trim(), text = text.trim(), everyMessage = everyMessage, forJarvis = forJarvis)) }
+                onClick = { onSave(entry.copy(title = title.trim(), text = text.trim(), everyMessage = everyMessage)) }
             ) { Text(L.common.save) }
         },
         dismissButton = {

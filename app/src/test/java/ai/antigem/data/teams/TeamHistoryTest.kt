@@ -145,7 +145,7 @@ class TeamHistoryTest {
     @Test fun dmChoiceIsIndependentOfGroupAndSurvivesProfileChanges() {
         val choice = ModelChoice("selected", "high")
         val session = dm.copy(dmChoice = choice)
-        val participant = session.participant(alice.copy(agent = "DSH"))
+        val participant = session.participant(alice.copy(agent = "AGY"))
         assertEquals(AgentKind.CODEX, participant.agentKind)
         assertEquals(choice, participant.talk)
         assertEquals(alice.id, participant.id)

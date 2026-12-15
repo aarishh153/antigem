@@ -20,11 +20,11 @@ import (
 )
 
 // AgentSkills serves /api/agent-skills/…: the skills each agent loads from its own user folder (Claude Code,
-// Codex, Antigravity, OpenCode, DeepSeek Harness), added from GitHub repositories, and Antigravity plugins installed from GitHub
+// Codex, Antigravity), added from GitHub repositories, and Antigravity plugins installed from GitHub
 // with agy's own installer. Repositories are downloaded file by file (or as one archive when the GitHub API is
 // out of requests), so git is not needed.
 //
-//	GET  /?agent=claude|codex|agy|opencode|dsh   → {dir, skills:[{id, name, description, path, kind, source?}]}
+//	GET  /?agent=claude|codex|agy               → {dir, skills:[{id, name, description, path, kind, source?}]}
 //	POST /inspect {source, agent?}               → {repo, ref, subpath, skills:[{path, id, name, description, exists, same_source}], plugin_kinds}
 //	POST /install {agent, source, paths, replace} → {installed:[id], replaced:[id]}   (paths empty = every skill found)
 //	POST /update  {agent, id}                    → {id}   (downloads it again from where it came from)
@@ -44,14 +44,11 @@ type AgentSkills struct {
 	Toggles SkillToggles
 }
 
-// SkillToggles connects turning skills off and on to Codex and OpenCode (their managers live in other packages).
+// SkillToggles connects turning skills off and on to Codex (its manager lives in another package).
 // Claude Code's state is in its settings.json; Antigravity has none, so its turned-off skills are moved aside.
 type SkillToggles struct {
 	// CodexCall makes one Codex app-server request (skills/list, skills/config/write); nil when Codex is turned off
 	CodexCall func(ctx context.Context, method string, params json.RawMessage) (json.RawMessage, error)
-	// OpenCodeDisabled / OpenCodeSet: the skills turned off in the bridge's OpenCode config; nil when OpenCode is off
-	OpenCodeDisabled func() map[string]bool
-	OpenCodeSet      func(ctx context.Context, id string, enabled bool) error
 }
 
 // NewAgentSkills shares [m]'s GitHub client and download limits; [agyBin] returns the agy binary in use.
@@ -93,7 +90,7 @@ type repoSkill struct {
 	SameSource  bool   `json:"same_source"` // …added earlier from this same repository folder (adding it again updates it)
 }
 
-// skillsDir is where [agent] loads the user's own skills from (the same folders the app's Jarvis skill uses).
+// skillsDir is where [agent] loads the user's own skills from.
 func (a *AgentSkills) skillsDir(agent string) (string, error) {
 	switch agent {
 	case "claude":
@@ -108,17 +105,6 @@ func (a *AgentSkills) skillsDir(agent string) (string, error) {
 		return filepath.Join(a.home, ".codex", "skills"), nil
 	case "agy":
 		return filepath.Join(a.home, ".gemini", "antigravity", "skills"), nil
-	case "opencode":
-		if d := os.Getenv("XDG_CONFIG_HOME"); d != "" {
-			return filepath.Join(d, "opencode", "skills"), nil
-		}
-		return filepath.Join(a.home, ".config", "opencode", "skills"), nil
-	case "dsh":
-		// dsh-skill-filesystem's user root (<dshHome>/skills); it watches the folder, so no restart is needed
-		if d := os.Getenv("DSH_HOME"); d != "" {
-			return filepath.Join(d, "skills"), nil
-		}
-		return filepath.Join(a.home, ".dsh", "skills"), nil
 	}
 	return "", fmt.Errorf("Unknown agent %q", agent)
 }
@@ -321,13 +307,8 @@ func (a *AgentSkills) remove(ctx context.Context, agent, id string) error {
 		return err
 	}
 	// a removed skill leaves no "off" behind (one added later under this name starts turned on)
-	switch agent {
-	case "claude":
+	if agent == "claude" {
 		_ = a.setClaudeSkillOff(id, kind, name, false)
-	case "opencode":
-		if a.Toggles.OpenCodeSet != nil {
-			_ = a.Toggles.OpenCodeSet(ctx, id, true)
-		}
 	}
 	return nil
 }
@@ -340,7 +321,7 @@ func (a *AgentSkills) update(agent, id string) (err error) {
 	if !folderPattern.MatchString(id) {
 		return fmt.Errorf("Invalid skill name: %s", id)
 	}
-	// a turned-off Antigravity / dsh skill is updated in the skills folder, then moved aside again
+	// a turned-off Antigravity skill is updated in the skills folder, then moved aside again
 	off := movesSkillsAside(agent) && a.skillOff(agent, id)
 	if off {
 		if err := a.moveSkillAside(agent, id, true); err != nil {
@@ -370,11 +351,10 @@ func (a *AgentSkills) update(agent, id string) (err error) {
 //   - Claude Code: settings.json "skillOverrides": {"<folder name>": "off"}; a plugin folder kept in the skills
 //     folder (loaded as <name>@skills-dir) via "enabledPlugins": {"<name>@skills-dir": false}
 //   - Codex: app-server skills/config/write {path: <SKILL.md>, enabled} ([[skills.config]] in config.toml)
-//   - OpenCode: a "skill.use" deny policy in the bridge's OpenCode config (the skill id is its folder name)
-//   - Antigravity and DeepSeek Harness have no switch: a turned-off skill is moved to
+//   - Antigravity has no switch: a turned-off skill is moved to
 //     ~/.antigem/disabled-skills/<agent>/<id> and back
 
-// withState fills in Enabled of [skills] (all true from [list]) and adds Antigravity's and dsh's turned-off skills.
+// withState fills in Enabled of [skills] (all true from [list]) and adds Antigravity's turned-off skills.
 func (a *AgentSkills) withState(ctx context.Context, agent string, skills []agentSkill) []agentSkill {
 	switch agent {
 	case "claude":
@@ -398,16 +378,7 @@ func (a *AgentSkills) withState(ctx context.Context, agent string, skills []agen
 				skills[i].Enabled = on
 			}
 		}
-	case "opencode":
-		if a.Toggles.OpenCodeDisabled != nil {
-			off := a.Toggles.OpenCodeDisabled()
-			for i := range skills {
-				if off[skills[i].ID] {
-					skills[i].Enabled = false
-				}
-			}
-		}
-	case "agy", "dsh":
+	case "agy":
 		for _, s := range a.list(agent, a.offDir(agent)) {
 			s.Enabled = false
 			skills = append(skills, s)
@@ -454,15 +425,7 @@ func (a *AgentSkills) setEnabled(ctx context.Context, agent, id string, enabled 
 		defer cancel()
 		_, err := a.Toggles.CodexCall(cctx, "skills/config/write", params)
 		return err
-	case "opencode":
-		if a.Toggles.OpenCodeSet == nil {
-			return errors.New("OpenCode is turned off in the app")
-		}
-		if _, err := os.Stat(filepath.Join(dir, id)); err != nil {
-			return fmt.Errorf("%s is not installed", id)
-		}
-		return a.Toggles.OpenCodeSet(ctx, id, enabled)
-	case "agy", "dsh":
+	case "agy":
 		return a.moveSkillAside(agent, id, enabled)
 	}
 	return fmt.Errorf("Unknown agent %q", agent)
@@ -622,14 +585,14 @@ func (a *AgentSkills) offDir(agent string) string {
 }
 
 // movesSkillsAside: the agent has no skill switch of its own (a turned-off skill is moved out of its folder).
-func movesSkillsAside(agent string) bool { return agent == "agy" || agent == "dsh" }
+func movesSkillsAside(agent string) bool { return agent == "agy" }
 
 func (a *AgentSkills) skillOff(agent, id string) bool {
 	_, err := os.Lstat(filepath.Join(a.offDir(agent), id))
 	return err == nil
 }
 
-// moveSkillAside moves an Antigravity / dsh skill folder out of its skills folder (off) or back (on).
+// moveSkillAside moves an Antigravity skill folder out of its skills folder (off) or back (on).
 func (a *AgentSkills) moveSkillAside(agent, id string, enabled bool) error {
 	dir, err := a.skillsDir(agent)
 	if err != nil {

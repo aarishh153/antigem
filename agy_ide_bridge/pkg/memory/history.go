@@ -813,12 +813,8 @@ func agentName(agent string) string {
 		return "Claude Code"
 	case "codex":
 		return "Codex"
-	case "opencode":
-		return "OpenCode"
 	case "agy":
 		return "Antigravity"
-	case "dsh":
-		return "DeepSeek Harness"
 	case "", "user":
 		return "User"
 	}

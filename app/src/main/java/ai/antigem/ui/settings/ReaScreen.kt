@@ -668,7 +668,7 @@ private fun RemoveCard(state: ReaManager.State, busy: Boolean, cardBg: Color, ca
 }
 
 /**
- * The REA preset of every agent's MCP settings (Antigravity, Claude Code, OpenCode, Codex): adds or updates an REA MCP server.
+ * The REA preset of every agent's MCP settings (Antigravity, Claude Code, Codex): adds or updates an REA MCP server.
  * The user chooses how the agent sees REA's tools (on demand through four small gateway tools, or every tool
  * directly), which tools it may use (tool groups or all), and in on-demand mode which groups to offer directly as
  * well; each choice shows what it does and what it costs in context per request.
