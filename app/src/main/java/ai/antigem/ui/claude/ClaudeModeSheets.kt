@@ -77,9 +77,9 @@ internal fun ClaudePickerSheet(title: String, detail: String, onDismiss: () -> U
         onDismissRequest = onDismiss,
         // full height while TalkBack is on (half height as before otherwise)
         sheetState = ai.antigem.ui.components.rememberSheetStateFullUnderTalkBack(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 22.dp).navigationBarsPadding()

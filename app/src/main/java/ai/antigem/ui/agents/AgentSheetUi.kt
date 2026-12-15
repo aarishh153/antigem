@@ -28,7 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.heading
@@ -62,7 +62,7 @@ fun AgentSheetHeader(
         AgentMark(agent, size = 36.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+            Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
             Text(
                 listOfNotNull(agent.label(), detail).joinToString(" · "),
                 fontSize = 12.sp,
@@ -75,10 +75,10 @@ fun AgentSheetHeader(
         if (onRefresh != null) {
             val angle = if (refreshing) {
                 rememberInfiniteTransition(label = "sheet_refresh")
-                    .animateFloat(0f, 360f, infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Restart), label = "sheet_refresh_angle").value
-            } else 0f
+                    .animateFloat(0f, 360f, infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Restart), label = "sheet_refresh_angle")
+            } else null
             IconButton(onClick = onRefresh, enabled = !refreshing, modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(38.dp)) {
-                Icon(Icons.Outlined.Refresh, L.common.refresh, tint = agent.accent(), modifier = Modifier.size(20.dp).rotate(angle))
+                Icon(Icons.Outlined.Refresh, L.common.refresh, tint = agent.accent(), modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = angle?.value ?: 0f })
             }
         }
     }

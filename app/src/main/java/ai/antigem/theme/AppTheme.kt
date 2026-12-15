@@ -317,7 +317,12 @@ object BuiltInThemes {
         colors = buildMap {
             put("primary", 0xFFA63C00); put("secondary", 0xFF8E3900); put("on_primary", 0xFFFFFFFF)
             put("background", 0xFFF3F7FB); put("surface", 0xFFF3F7FB); put("on_background", 0xFF101B28); put("on_surface", 0xFF101B28)
-            put("surface_variant", 0xFFE2EBF4)
+            put("surface_variant", 0xFFE2EBF4); put("on_surface_variant", 0xFF44586B)
+            put("primary_container", 0xFFFFDCC3); put("on_primary_container", 0xFF592200)
+            put("surface_container_lowest", 0xFFFFFFFF); put("surface_container_low", 0xFFF4F8FC)
+            put("surface_container", 0xFFEEF4F9); put("surface_container_high", 0xFFEAF1F9)
+            put("surface_container_highest", 0xFFDFE9F5); put("outline_variant", 0xFFC1D0DF)
+            put("outline", 0xFF63768A); put("on_secondary", 0xFFFFFFFF)
             put("card", 0xFFFFFFFF); put("text_secondary", 0xFF4A5A69); put("user_bubble", 0xFFE2EBF4); put("thinking_bg", 0xFFF1F3F5)
             put("code_bg", 0xFF1E1E1C); put("code_text", 0xFFF5F5F4)
             put("success", 0xFF16A34A); put("warning", 0xFFD97706); put("danger", 0xFFDC2626); put("info", 0xFF3B82F6); put("accent_alt", 0xFF8B5CF6)

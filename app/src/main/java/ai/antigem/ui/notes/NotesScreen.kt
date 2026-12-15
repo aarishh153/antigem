@@ -1,5 +1,6 @@
 package ai.antigem.ui.notes
 
+import ai.antigem.theme.arqonGlass
 import android.content.Context
 import android.net.Uri
 import android.text.format.DateUtils
@@ -398,10 +399,10 @@ private fun EmptyState(message: String) {
 private fun NoteCard(note: Note, onClick: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+        shape = RoundedCornerShape(18.dp),
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth().arqonGlass(RoundedCornerShape(18.dp), raised = note.pinned).clickable(role = Role.Button, onClick = onClick)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

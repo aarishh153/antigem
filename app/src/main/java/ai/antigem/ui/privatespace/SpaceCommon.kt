@@ -527,7 +527,7 @@ internal fun BusyButton(text: String, busy: Boolean, enabled: Boolean, onClick: 
     Button(
         onClick = onClick,
         enabled = enabled && !busy,
-        colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = MaterialTheme.colorScheme.onPrimary),
         modifier = modifier.fillMaxWidth().height(50.dp)
     ) {
         if (busy) {

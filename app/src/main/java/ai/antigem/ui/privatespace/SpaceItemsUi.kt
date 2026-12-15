@@ -315,7 +315,7 @@ private fun SpaceList(
 
             if (filter != SpaceFilter.TRASH) {
                 Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp)) {
-                    FloatingActionButton(onClick = { showNewMenu = true }, containerColor = ClaudeTerracotta, contentColor = Color.White) {
+                    FloatingActionButton(onClick = { showNewMenu = true }, containerColor = ClaudeTerracotta, contentColor = MaterialTheme.colorScheme.onPrimary) {
                         Icon(Icons.Outlined.Add, contentDescription = L.privateSpace.list.add)
                     }
                     DropdownMenu(expanded = showNewMenu, onDismissRequest = { showNewMenu = false }) {

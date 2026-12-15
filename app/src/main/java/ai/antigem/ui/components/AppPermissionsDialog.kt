@@ -200,12 +200,12 @@ fun rememberAppPermissionsState(): AppPermissionsState {
 /** The card with the three permissions: each with its Allow button, a check once it is allowed. */
 @Composable
 fun AppPermissionsCard(state: AppPermissionsState, modifier: Modifier = Modifier) {
-    val isDark = isAppInDarkTheme() || isSystemInDarkTheme()
+    val isDark = isAppInDarkTheme()
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().arqonGlass(),
         shape = RoundedCornerShape(20.dp),
-        color = AppColors.card,
-        border = BorderStroke(1.dp, AppColors.border.copy(alpha = if (isDark) 0.35f else 0.8f))
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column {
             PermissionRow(
@@ -396,7 +396,7 @@ fun AppPermissionsDialog(
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ClaudeTerracotta,
-                        contentColor = Color.White,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         disabledContainerColor = AppColors.fill,
                         disabledContentColor = AppColors.textSecondary
                     )

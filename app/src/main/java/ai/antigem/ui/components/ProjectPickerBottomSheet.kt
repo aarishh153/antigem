@@ -1,5 +1,6 @@
 package ai.antigem.ui.components
 
+import ai.antigem.theme.arqonGlass
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -79,17 +80,17 @@ fun ProjectPickerDialog(
                 // a tap outside the card closes it. A raw tap, not clickable: TalkBack would get one big unlabeled
                 // button over the screen (Back closes the dialog for it)
                 .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } },
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.BottomCenter
         ) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
-                    .widthIn(max = 400.dp)
-                    .fillMaxWidth(0.90f)
-                    .fillMaxHeight(0.72f)
+                    .widthIn(max = 540.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.76f)
+                    .arqonGlass(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                     // consume taps on the dialog itself (a raw tap: a clickable made the whole card one TalkBack
                     // item whose double-tap did nothing)
                     .pointerInput(Unit) { detectTapGestures { } }
@@ -258,7 +259,7 @@ fun ProjectPickerDialog(
                                             imageVector = Icons.Outlined.Check,
                                             // the row already says "Selected"
                                             contentDescription = null,
-                                            tint = Color.White,
+                                            tint = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.size(15.dp)
                                         )
                                     }
@@ -353,7 +354,7 @@ fun ProjectPickerDialog(
                                             imageVector = Icons.Outlined.Check,
                                             // the row already says "Selected"
                                             contentDescription = null,
-                                            tint = Color.White,
+                                            tint = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.size(15.dp)
                                         )
                                     }
@@ -374,7 +375,7 @@ fun ProjectPickerDialog(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(46.dp),
+                            .height(52.dp),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, ClaudeTerracotta.copy(alpha = 0.6f))
                     ) {
@@ -410,7 +411,7 @@ fun ProjectPickerDialog(
                     Icon(
                         imageVector = Icons.Default.FolderOpen,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))

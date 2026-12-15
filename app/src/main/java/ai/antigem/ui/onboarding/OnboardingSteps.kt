@@ -290,28 +290,19 @@ internal fun LookStep(
         subtitle = L.onboarding.steps.lookSubtitle,
         bottom = { SetupPrimaryButton(L.common.continueText, onNext, icon = Icons.AutoMirrored.Filled.ArrowForward) }
     ) {
-        // mode
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AppColors.card).padding(4.dp).selectableGroup().staggerIn(2),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
+        Row(Modifier.fillMaxWidth().selectableGroup().staggerIn(2),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf("SYSTEM" to L.common.auto, "LIGHT" to L.settings.dialog.light, "DARK" to L.settings.dialog.dark).forEach { (mode, label) ->
                 val on = themeMode == mode
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .selectable(selected = on, role = Role.RadioButton) { onThemeMode(mode) }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        label,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (on) MaterialTheme.colorScheme.onPrimary else AppColors.onBackground
-                    )
+                val shape = RoundedCornerShape(16.dp)
+                Column(Modifier.weight(1f).clip(shape)
+                    .selectable(selected = on, role = Role.RadioButton) { onThemeMode(mode) }
+                    .border(if (on) 2.dp else 1.dp, if (on) AppColors.primary else AppColors.border, shape)
+                    .padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ThemeSample(mode)
+                    Text(label, Modifier.padding(vertical = 6.dp), fontSize = 13.sp,
+                        textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold,
+                        color = if (on) AppColors.primary else AppColors.onBackground)
                 }
             }
         }
@@ -480,5 +471,36 @@ private fun SummaryRow(label: String, value: String, ok: Boolean, modifier: Modi
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 200.dp)
         )
+    }
+}
+
+/** A real light/dark palette sample, with both halves visible in system mode. */
+@Composable
+private fun ThemeSample(mode: String) {
+    val light = BuiltInThemes.default(false).colors
+    val dark = BuiltInThemes.default(true).colors
+    Box(Modifier.fillMaxWidth().height(108.dp).clip(RoundedCornerShape(12.dp))) {
+        val halves = if (mode == "SYSTEM") listOf(light, dark) else listOf(if (mode == "LIGHT") light else dark)
+        Row(Modifier.fillMaxSize()) {
+            halves.forEach { palette ->
+                Box(Modifier.weight(1f).fillMaxSize().background(Color(palette.getValue("background").toInt())))
+            }
+        }
+        val palette = halves.last()
+        val muted = Color(palette.getValue("text_secondary").toInt())
+        val ink = Color(palette.getValue("on_background").toInt())
+        val accent = Color(palette.getValue("primary").toInt())
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 11.dp).fillMaxWidth(.45f)
+            .height(3.dp).background(muted, CircleShape))
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth(.6f).height(4.dp).background(ink, CircleShape))
+            Spacer(Modifier.height(4.dp))
+            Box(Modifier.fillMaxWidth(.4f).height(4.dp).background(accent, CircleShape))
+        }
+        Box(Modifier.align(Alignment.BottomCenter).padding(5.dp).fillMaxWidth()
+            .height(19.dp).background(muted.copy(alpha = .24f), RoundedCornerShape(6.dp))) {
+            Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(10.dp)
+                .background(accent, RoundedCornerShape(3.dp)))
+        }
     }
 }

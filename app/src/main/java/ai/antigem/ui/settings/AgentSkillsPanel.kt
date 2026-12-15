@@ -1,5 +1,6 @@
 package ai.antigem.ui.settings
 
+import ai.antigem.theme.arqonSky
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -379,7 +380,7 @@ fun AgentSkillsDialog(agent: AgentKind, accent: Color, title: String, onDismiss:
             shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.88f)
         ) {
-            Column(Modifier.padding(top = 12.dp)) {
+            Column(Modifier.arqonSky().padding(top = 12.dp)) {
                 Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
                     TextButton(onClick = onDismiss) { Text(L.common.done) }

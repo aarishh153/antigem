@@ -266,35 +266,22 @@ fun SecurityReviewFlow(
         }
     }
 
-    val accent = when (val s = stage) {
-        is SecurityReviewStage.Result -> if (s.wrongCount == 0) QuotaGreen else QuotaRed
-        else -> ClaudeTerracotta
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        accent.copy(alpha = 0.11f),
-                        Color.Transparent,
-                        Color.Transparent
-                    )
-                )
-            )
+            .arqonSky()
     ) {
         AnimatedContent(
             targetState = stage,
             transitionSpec = {
                 (slideInHorizontally(
-                    animationSpec = tween(320, easing = FastOutSlowInEasing),
-                    initialOffsetX = { it / 3 }
-                ) + fadeIn(tween(260))) togetherWith
+                    animationSpec = tween(205, easing = FastOutSlowInEasing),
+                    initialOffsetX = { it / 14 }
+                ) + fadeIn(tween(165))) togetherWith
                     (slideOutHorizontally(
-                        animationSpec = tween(260, easing = FastOutSlowInEasing),
-                        targetOffsetX = { -it / 3 }
-                    ) + fadeOut(tween(200)))
+                        animationSpec = tween(150, easing = FastOutSlowInEasing),
+                        targetOffsetX = { -it / 16 }
+                    ) + fadeOut(tween(115)))
             },
             label = "security_review_stage"
         ) { currentStage ->
@@ -353,7 +340,7 @@ fun SecurityReviewFlow(
         }
 
         // "Proceed without the check?": a sheet over this screen (no second window on top)
-        AnimatedVisibility(visible = showNeglectConfirm, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
+        AnimatedVisibility(visible = showNeglectConfirm, enter = fadeIn(tween(200)), exit = fadeOut(tween(115))) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -363,7 +350,7 @@ fun SecurityReviewFlow(
         }
         AnimatedVisibility(
             visible = showNeglectConfirm,
-            enter = slideInVertically(tween(320, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(160)),
+            enter = slideInVertically(tween(205, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(160)),
             exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160)),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {

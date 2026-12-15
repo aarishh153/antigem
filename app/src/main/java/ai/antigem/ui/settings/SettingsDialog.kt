@@ -1878,7 +1878,7 @@ private fun AppearanceSubScreen(
                     Button(
                         onClick = { onApplyAppFontScale(pendingAppFontScale) },
                         enabled = pendingAppFontScale != appFontScale,
-                        colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = MaterialTheme.colorScheme.onPrimary)
                     ) {
                         Text(L.settings.dialog.apply)
                     }
@@ -3498,7 +3498,7 @@ private fun JumpButtonSettingsDialog(
                     Button(
                         onClick = onDismiss,
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = MaterialTheme.colorScheme.onPrimary)
                     ) {
                         Text(L.common.done, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                     }
@@ -6330,7 +6330,7 @@ private fun BackupsSubScreen(
                         Toast.makeText(context, L.settings.dialog.stoppingServerPleaseReRunActionname(actionName), Toast.LENGTH_SHORT).show()
                     },
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = MaterialTheme.colorScheme.onPrimary)
                 ) {
                     Text(L.settings.dialog.stopServer, fontWeight = FontWeight.SemiBold)
                 }
@@ -6437,7 +6437,7 @@ private fun BackupsSubScreen(
                         }
                     },
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = MaterialTheme.colorScheme.onPrimary)
                 ) {
                     Text(L.settings.dialog.startBackup, fontWeight = FontWeight.SemiBold)
                 }
@@ -6616,7 +6616,7 @@ private fun BackupPrimaryButton(text: String, icon: androidx.compose.ui.graphics
     Button(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = MaterialTheme.colorScheme.onPrimary),
         elevation = null,
         modifier = Modifier.fillMaxWidth().height(44.dp)
     ) {

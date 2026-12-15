@@ -118,9 +118,9 @@ fun ModelSelectorBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         // The default top inset grows as the sheet's edge enters the status bar, which makes the sheet taller and so
         // moves its resting point: a fast fling then bounced it up and down without end. Instead the sheet's height
         // never depends on its position: no top inset, and at most the height that ends right below the status bar.

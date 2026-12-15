@@ -4,7 +4,7 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="240" android:viewportHeight="240">
     <group android:translateX="68" android:translateY="67" android:scaleX="0.65" android:scaleY="0.65">
-    <path android:pathData="M5.5,69 C54,78 87,35 146,21 C136,51 111,77 77,91 C106,88 124,67 143,69 C154,69 162,75 167,85.6 C158,86 148,86 144,91 C123,120 100,130 66,130.3 L19,162.5 L49.4,114.8 C28,109 12,91 5.5,69 Z">
+    <path android:pathData="M5.4,68.6 C58,80 86,35 146.4,21 C137,52 112,77 77.3,90.6 C106,88 125,67 143,69 C154,69 161,75 166.9,85.8 C158,86.5 149,85.7 144.7,91.4 C124,120 100,130.2 66,130.3 L18.8,162.6 L48.8,114.9 C28,109 12,91 5.4,68.6 Z">
         <aapt:attr name="android:fillColor">
             <gradient android:startX="55" android:startY="33" android:endX="99" android:endY="145"
                 android:startColor="#FFFFC28B" android:endColor="#FFFF9F5A"/>
