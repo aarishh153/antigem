@@ -1210,7 +1210,7 @@ private fun MainSettingsMenu(
                     when {
                         ai.antigem.data.preferences.AuthPreferences.currentRemoteMode -> L.common.server
                         ai.antigem.data.local.chroot.ChrootManager.isActiveNow() -> L.common.ubuntuChroot
-                        else -> "AntiGem"
+                        else -> L.common.thisPhone
                     } + if (serverColor == QuotaGreen) "" else " · $serverValue", serverColor),
                 pcRow
             ),
@@ -10178,12 +10178,13 @@ private fun AboutSubScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. App Header & Branding Card
+        // Match the launcher label, including the Dev and Beta variants.
+        val appLabel = androidx.compose.ui.res.stringResource(ai.antigem.R.string.app_name)
+        val brandShape = RoundedCornerShape(22.dp)
         Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            border = cardBorder
+            modifier = Modifier.fillMaxWidth().arqonGlass(brandShape, raised = true),
+            shape = brandShape,
+            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent)
         ) {
             Column(
                 modifier = Modifier
@@ -10192,7 +10193,7 @@ private fun AboutSubScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 ai.antigem.ui.components.AppIconImage(
-                    contentDescription = "AntiGem",
+                    contentDescription = appLabel,
                     modifier = Modifier
                         .size(64.dp)
                         .graphicsLayer { rotationZ = iconSpin.value }
@@ -10217,13 +10218,15 @@ private fun AboutSubScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "AntiGem",
-                    fontSize = 20.sp,
+                    text = appLabel,
+                    textAlign = TextAlign.Center,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = L.settings.dialog.antigravityMobileHubAiPairProgrammer,
+                    text = L.onboarding.steps.welcomeSubtitle,
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
