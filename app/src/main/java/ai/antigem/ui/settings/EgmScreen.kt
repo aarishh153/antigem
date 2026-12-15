@@ -271,8 +271,6 @@ fun EgmScreen(cardBg: Color, cardBorder: BorderStroke) {
             EgmCard(L.settings.egm.instructions, cardBg, cardBorder) {
                 Hint(L.settings.egm.whatEachCommandTellsTheAgent)
                 EgmTemplateRow(L.settings.egm.normalChats, settings.chatTemplate != EgmManager.DEFAULT_CHAT_TEMPLATE) { editTemplate = true }
-                Hint(L.settings.egm.rulesForThePlannerAndThe)
-                Mono(EgmManager.adapterDir.absolutePath)
             }
         }
 

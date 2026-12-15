@@ -36,13 +36,7 @@ import ai.antigem.i18n.L
  * can read it. The app adds three slash commands (/egm, /egm-lite, /egm-review) that
  * [PromptExpansion][ai.antigem.data.remote.PromptExpansion] turns into instructions when a message is sent:
  *
- * - In a normal chat the agent is the Elephant and runs the Goldfish with its own subagent tool.
- * - In a Jarvis chat Jarvis manages the run and starts every Goldfish as a separate task chat. The Elephant is a
- *   planner task chat (or Jarvis itself). The planner writes each reviewer's prompt to a file and asks Jarvis for the
- *   reviewers; Jarvis starts them with a fixed goal and adds nothing of its own, so they stay fresh.
- *
- * The rules for the planner and the reviewers are files the app writes into ~/.antigem/egm-antigem from the settings
- * here, so Jarvis passes only short goals that point at them.
+ * The chat agent is the Elephant and runs the Goldfish with its own subagent tool.
  */
 object EgmManager {
     private const val TAG = "EgmManager"
@@ -179,10 +173,6 @@ object EgmManager {
     private val home get() = LocalEnvironmentManager.getHomeDir(appContext)
     /** EGM's own files, exactly as released. */
     val rootDir: File get() = File(home, ".antigem/egm")
-    /** The app's rules for the planner and the reviewers of a Jarvis run (rewritten from the settings). */
-    val adapterDir: File get() = File(home, ".antigem/egm-antigem")
-    private val plannerFile get() = File(adapterDir, "planner.md")
-    private val goldfishFile get() = File(adapterDir, "goldfish.md")
 
     fun init(context: Context) {
         if (::appContext.isInitialized) return
@@ -216,7 +206,6 @@ object EgmManager {
                 hasLite = version != null && hasLiteSkill()
             )
         }
-        if (version != null) runCatching { writeAdapterFiles() }.onFailure { Log.w(TAG, "rule files: ${it.message}") }
     }
 
     /** Looks up the newest version of the chosen source (shown as an update on the page). */
@@ -303,7 +292,6 @@ object EgmManager {
                     latest = released ?: it.latest, latestCommit = commit ?: it.latestCommit, hasLite = hasLiteSkill()
                 )
             }
-            writeAdapterFiles()
             val label = _state.value.label ?: version
             appendLog(L.egm.manager.egmLabelInAbsolutepath(label, rootDir.absolutePath))
             if (!_state.value.hasLite) appendLog(L.egm.manager.egmLabelHasNoEgmLite(label))
@@ -318,7 +306,8 @@ object EgmManager {
     fun uninstall() = runTask("remove") {
         progress(L.egm.manager.removingEgm)
         rootDir.deleteRecursively()
-        adapterDir.deleteRecursively()
+        // Older installations kept generated reviewer rules next to the EGM bundle.
+        File(home, ".antigem/egm-antigem").deleteRecursively()
         prefs.edit().remove(KEY_VERSION).remove(KEY_SOURCE).remove(KEY_COMMIT).apply()
         _state.update { it.copy(version = null, installedSource = null, installedCommit = null, hasLite = false) }
         appendLog(L.egm.manager.removedPath(rootDir.absolutePath))
@@ -467,7 +456,6 @@ object EgmManager {
         val next = normalized(transform(_settings.value))
         _settings.value = next
         save(next)
-        if (_state.value.version != null) scope.launch { runCatching { writeAdapterFiles() } }
     }
 
     private fun normalized(s: Settings) = s.copy(
@@ -586,20 +574,6 @@ object EgmManager {
             appendLine(if (args.isBlank()) "TargetFile: none given. Ask the user for the document's path." else "TargetFile: $args (relative to the project folder unless absolute)")
             append("When the review is done, ask the user whether to fix the findings (${skill("egm-resolve")}) before anything else.")
         }
-    }
-
-    private fun phases(command: Command): String = when (command) {
-        Command.FULL -> "Brainstorm, Draft, Review, Approval, Implement"
-        Command.LITE -> "Checklist, Spec review, Approval (exec), Implement, Diff review"
-        Command.REVIEW -> "Review, Fixes, Approval"
-    }
-
-    /** What the planner does, for its goal. */
-    private fun plannerFlow(command: Command, args: String): String = when (command) {
-        Command.FULL -> "Run the full EGM flow: ${skill("egm-brainstorm")}, then ${skill("egm-draft")}, then ${skill("egm-review")} (fix or contest findings with ${skill("egm-resolve")}). Then wait for the user's approval; implement only after APPROVED. " +
-            (if (args.isBlank()) "The user gave no task yet: ask for it first." else "The user's task: $args")
-        Command.LITE -> "Follow ${skill("egm-lite")}. " + (if (args.isBlank()) "The user gave no task yet: ask for it first." else "The user's task: $args")
-        Command.REVIEW -> "Run ${skill("egm-review")}. " + (if (args.isBlank()) "The user gave no document yet: ask for its path first." else "TargetFile: $args")
     }
 
     const val DEFAULT_CHAT_TEMPLATE = """How to run EGM in this chat:
