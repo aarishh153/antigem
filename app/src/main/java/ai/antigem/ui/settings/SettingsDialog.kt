@@ -2487,7 +2487,7 @@ private fun AppearanceSubScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     ai.antigem.ui.components.AppIconImage(
-                                        contentDescription = "AntiTerm",
+                                        contentDescription = "Open Arqon Terminal",
                                         modifier = Modifier.matchParentSize()
                                     )
                                 }
@@ -2496,7 +2496,7 @@ private fun AppearanceSubScreen(
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "AntiTerm",
+                                        text = "Open Arqon Terminal",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -5539,7 +5539,7 @@ private fun TerminalSubScreen(
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
                         ) {
                             Text(
-                                text = "user@antigem ~ \$ ls -la  AaBbCc 0123 [] {} ->",
+                                text = "user@open-arqon ~ \$ ls -la  AaBbCc 0123 [] {} ->",
                                 fontFamily = previewFamily,
                                 fontSize = 12.sp,
                                 color = ai.antigem.theme.ThemeTerminal.on(Color.White),
@@ -7298,7 +7298,7 @@ private fun ProjectsBackupRestoreDialog(
                                 inspectArchive(it.trim())
                             },
                             label = { Text(L.settings.dialog.projectsArchiveFilePath) },
-                            placeholder = { Text("/sdcard/Download/Antigem/backups/projects_backup_....zip") },
+                            placeholder = { Text("/sdcard/Download/Open Arqon/backups/projects_backup_....zip") },
                             singleLine = true,
                             trailingIcon = {
                                 IconButton(onClick = { filePickerLauncher.launch("*/*") }) {
@@ -10669,7 +10669,7 @@ private fun AboutSubScreen(
         // 5. GitHub & External Links
         Card(
             modifier = Modifier.searchableSetting(
-                SettingsSection.ABOUT, L.settings.dialog.resourcesRepository, keywords = "discord github community links help"
+                SettingsSection.ABOUT, L.settings.dialog.resourcesRepository, keywords = "github source links release history"
             ).fillMaxWidth().arqonGlass(brandShape),
             shape = brandShape,
             colors = CardDefaults.cardColors(containerColor = Color.Transparent)
@@ -10688,8 +10688,7 @@ private fun AboutSubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/pJvvTDTc6G"))
-                            context.startActivity(intent)
+                            onOpenChangelog()
                         }
                 ) {
                     Row(
@@ -10702,20 +10701,20 @@ private fun AboutSubScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Forum,
+                                imageVector = Icons.Outlined.History,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp)
                             )
                             Column {
                                 Text(
-                                    text = L.settings.dialog.discordCommunity,
+                                    text = L.settings.dialog.whatsNew,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = L.settings.dialog.getHelpShareBuildsIdeas,
+                                    text = L.settings.dialog.everyAntigemVersionAndWhatChanged,
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -10736,7 +10735,7 @@ private fun AboutSubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/aarishh153/antigem"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/aarishh153/antigem/tree/refactor/strip-features-and-agents"))
                             context.startActivity(intent)
                         }
                 ) {

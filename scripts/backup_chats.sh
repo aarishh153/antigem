@@ -16,7 +16,7 @@ fi
 # Usage: backup_chats [--agents agy,claude,codex] [--password PASS] [output.zip | output-folder]
 #   --agents    which agents (default: agy). An agent with nothing on this phone is skipped.
 #   --password  encrypt the zip with this password
-#   output      a .zip file, or a folder to save chats_backup_<time>.zip in (default: Download/Antigem/backups)
+#   output      a .zip file, or a folder to save chats_backup_<time>.zip in (default: Download/Open Arqon/backups)
 # The old form `backup_chats [output.zip] [password]` (AGY only) still works.
 #
 # Each agent's own folders in $HOME go in with their paths (restore_chats puts them back in the same place): chats,
@@ -27,7 +27,7 @@ fi
 set -euo pipefail
 
 HOME_DIR="${HOME:-/data/data/ai.antigem/files/home}"
-BACKUP_DIR="/sdcard/Download/Antigem/backups"
+BACKUP_DIR="/sdcard/Download/Open Arqon/backups"
 TIMESTAMP="$(date +"%Y-%m-%d-%H-%M-%S")"
 
 AGENTS=""
@@ -162,7 +162,7 @@ TOTAL_FILES=$((TOTAL_FILES + 0))
 echo "      Total items to back up: $TOTAL_FILES"
 
 if ! mkdir -p "$(dirname "$OUTPUT_ZIP")" 2>/dev/null || [ ! -w "$(dirname "$OUTPUT_ZIP")" ]; then
-    echo "❌ Error: can't write to $(dirname "$OUTPUT_ZIP"). Allow AntiGem's storage access, or pick another folder."
+    echo "❌ Error: can't write to $(dirname "$OUTPUT_ZIP"). Allow Open Arqon's storage access, or pick another folder."
     exit 1
 fi
 rm -f "$PARTIAL_ZIP"

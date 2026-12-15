@@ -512,7 +512,7 @@ class CodexChatBackend(
         }
         if (action != null) _cliJob.value = CodexCliJob(kind = action, running = true)
         cliWatcher = backendScope.launch {
-            val initial = if (action == null) client.cliJob().getOrNull() else {
+            val initial = if (action == null) client.cliJob().getOrElse { return@launch } else {
                 client.startCliJob(action, deleteData).getOrElse { error ->
                     _toasts.tryEmit("Could not start the $action: ${error.message}")
                     // A lost response does not imply that the server failed to start it.
@@ -529,7 +529,7 @@ class CodexChatBackend(
                 val next = client.cliJob().getOrNull()
                 if (!isActive) return@launch
                 if (next == null) {
-                    if (++missed < 6) continue
+                    if (++missed < 4) continue
                     _cliJob.value = job.copy(running = false, exit_code = null,
                         log = job.log + "\nLost contact with the bridge. Reconnect to check the current state.")
                     return@launch

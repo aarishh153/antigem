@@ -20,7 +20,7 @@ object StoragePaths {
         }.getOrNull()?.trimEnd('/') ?: "/storage/emulated/0"
 
     /** Where backups are saved unless the user picks another folder. */
-    val defaultBackupDir: String get() = "$primary/Download/Antigem/backups"
+    val defaultBackupDir: String get() = "$primary/Download/Open Arqon/backups"
 
     /** The path of a folder picked with OpenDocumentTree (null: not on the phone's storage). */
     fun treeUriToPath(uri: Uri): String? {
@@ -66,7 +66,7 @@ object StoragePaths {
         return runCatching { DocumentsContract.buildDocumentUri(EXTERNAL, "primary:$rel") }.getOrNull()
     }
 
-    /** [path] as the user sees it in the Files app: "Download/Antigem/backups" on main storage, else the path. */
+    /** [path] as the user sees it in the Files app: "Download/Open Arqon/backups" on main storage, else the path. */
     fun shortPath(path: String): String {
         val p = path.trimEnd('/')
         return when {

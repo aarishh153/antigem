@@ -72,7 +72,10 @@ func (m *Manager) installNativeCodex(ctx context.Context, j *installJob, prefix 
 		}
 		// Only network operations are retried. Keep apt's normal archives path:
 		// Open Arqon's pre-install hook relocates those verified .debs for Android.
-		plan := append(args, "-y", "--no-remove", "--reinstall")
+		plan := append(args, "-y", "--no-remove")
+		if !update {
+			plan = append(plan, "--reinstall")
+		}
 		last = m.fetchCodexPackages(ctx, j, prefix, apt, append(append(plan, "--download-only"), packages...))
 		if ctx.Err() != nil {
 			return ctx.Err()

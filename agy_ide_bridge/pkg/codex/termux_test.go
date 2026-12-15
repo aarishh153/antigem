@@ -120,3 +120,17 @@ func TestTermuxKeepExistingOpenSSL(t *testing.T) {
 		t.Fatal(string(trace))
 	}
 }
+
+func TestTermuxUpdateDoesNotReinstallCurrentVersion(t *testing.T) {
+	prefix, m, j := aptFixture(t, "exit 0")
+	if err := os.WriteFile(filepath.Join(prefix, "bin", "codex"), []byte("#!/bin/sh\necho codex-cli 0.177.4\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.installNativeCodex(t.Context(), j, prefix, true); err != nil {
+		t.Fatal(err)
+	}
+	trace, _ := os.ReadFile(filepath.Join(prefix, "trace"))
+	if strings.Contains(string(trace), "--reinstall") || !strings.Contains(string(trace), "update") || !strings.Contains(j.Log.String(), "Verified codex-cli") {
+		t.Fatal(string(trace))
+	}
+}

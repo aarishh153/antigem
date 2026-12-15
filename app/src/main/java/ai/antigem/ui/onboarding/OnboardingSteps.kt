@@ -327,7 +327,7 @@ internal fun LookStep(
             AnimatedVisibility(visible = terminalIcon, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        TerminalLauncherManager.STYLE_ANTITERM to "AntiTerm",
+                        TerminalLauncherManager.STYLE_ANTITERM to "Open Arqon Terminal",
                         TerminalLauncherManager.STYLE_TERMUX to L.common.termux
                     ).forEach { (style, name) ->
                         val on = terminalStyle == style

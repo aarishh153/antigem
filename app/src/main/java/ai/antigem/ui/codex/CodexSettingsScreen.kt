@@ -219,16 +219,29 @@ fun CodexSettingsScreen(
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (state == CodexState.NOT_INSTALLED) {
+                if (jobRunning) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    val latest = job?.log?.trimEnd()?.substringAfterLast('\n').orEmpty()
+                    Text(
+                        when {
+                            latest.startsWith("Downloading •") || latest.startsWith("Preparing Codex") -> latest
+                            job?.kind == "install" -> L.common.installing
+                            job?.kind == "update" -> L.common.checking
+                            else -> L.common.uninstall
+                        },
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary
+                    )
+                } else if (state == CodexState.NOT_INSTALLED) {
                     Button(
                         onClick = { backend.startCliJob("install") },
                         enabled = !jobRunning,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
-                    ) { Text(if (jobRunning) L.common.installing else L.codex.settings.installCodex) }
+                    ) { Text(L.codex.settings.installCodex) }
                 } else {
                     OutlinedButton(onClick = { backend.startCliJob("update") }, enabled = !jobRunning, shape = RoundedCornerShape(12.dp)) {
-                        Text(if (jobRunning) L.common.checking else L.common.checkForUpdates)
+                        Text(L.common.checkForUpdates)
                     }
                     Spacer(Modifier.width(8.dp))
                     OutlinedButton(
@@ -246,7 +259,7 @@ fun CodexSettingsScreen(
                         shape = RoundedCornerShape(12.dp)
                     ) { Text(if (restarting) L.common.restarting else L.common.restart) }
                 }
-                if (jobRunning || restarting) {
+                if (restarting && !jobRunning) {
                     Spacer(Modifier.width(10.dp))
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                 }

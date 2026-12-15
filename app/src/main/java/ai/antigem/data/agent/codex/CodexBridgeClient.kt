@@ -94,8 +94,13 @@ class CodexBridgeClient(private val bridge: AgyBridgeService = AgyBridgeService.
     /** A cold app-server start can take a while on a phone (the bridge waits up to 45 s). */
     private val client by lazy { bridge.client.newBuilder().readTimeout(150, TimeUnit.SECONDS).build() }
 
-    private suspend fun execute(request: Request): String = withContext(Dispatchers.IO) {
-        client.newCall(request).execute().use { resp ->
+    // Job commands only enqueue work or read a snapshot. Never apply the long
+    // app-server cold-start timeout to a disconnected install progress screen.
+    private val jobClient by lazy { client.newBuilder().callTimeout(8, TimeUnit.SECONDS).build() }
+
+    private suspend fun execute(request: Request, jobRequest: Boolean = false): String = withContext(Dispatchers.IO) {
+        val http = if (jobRequest) jobClient else client
+        http.newCall(request).execute().use { resp ->
             val text = resp.body?.string().orEmpty()
             val isJson = text.trimStart().let { it.startsWith("{") || it.startsWith("[") }
             if (resp.code == 404 && !isJson) throw CodexUnavailableException("This server has no Codex support yet. Update and restart the server.", outdated = true)
@@ -246,13 +251,13 @@ class CodexBridgeClient(private val bridge: AgyBridgeService = AgyBridgeService.
         val body = if (action == "uninstall") {
             kotlinx.serialization.json.buildJsonObject { put("delete_data", kotlinx.serialization.json.JsonPrimitive(deleteData)) }
         } else JsonObject(emptyMap())
-        val r = CodexJson.decodeFromString<CliJobResponse>(execute(post("/cli/$action", body)))
+        val r = CodexJson.decodeFromString<CliJobResponse>(execute(post("/cli/$action", body), jobRequest = true))
         if (!r.success) error(r.error ?: "Could not start the $action")
         r.job ?: CodexCliJob(kind = action, running = true)
     }
 
     suspend fun cliJob(): Result<CodexCliJob?> = runCatching {
-        CodexJson.decodeFromString<CliJobResponse>(execute(Request.Builder().url(url("/cli/job")).get().build())).job
+        CodexJson.decodeFromString<CliJobResponse>(execute(Request.Builder().url(url("/cli/job")).get().build(), jobRequest = true)).job
     }
 
     // ---- custom providers (the bridge's pkg/codex/providers.go)
