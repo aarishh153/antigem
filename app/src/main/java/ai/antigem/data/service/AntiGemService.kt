@@ -40,10 +40,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
 import ai.antigem.i18n.L
 
 open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
@@ -72,7 +70,6 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         private const val TAG = "AntiGemService"
         private const val CHANNEL_ID = "antigem_termux_service_channel"
         private const val NOTIFICATION_ID = 1337
-        private const val ACTION_RESTORE_AFTER_BOOT = "ai.antigem.service_restore_after_boot"
         private val foreground = MutableStateFlow<AntiGemService?>(null)
 
         const val ACTION_WAKE_LOCK = "ai.antigem.service_wake_lock"
@@ -116,31 +113,6 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
             } else {
                 context.startService(intent)
             }
-        }
-
-        internal fun restoreAfterBoot(context: Context) {
-            if (foreground.value != null || BackgroundRecovery.hasExited(context) ||
-                !BackgroundRecovery.wasServiceStarted(context) || !PermissionUtils.hasNotificationPermission(context)
-            ) return
-            val intent = Intent(context, ai.antigem.app.TermuxService::class.java).setAction(ACTION_RESTORE_AFTER_BOOT)
-            try {
-                startInBackground(context, intent)
-            } catch (e: RuntimeException) {
-                Log.w(TAG, "Could not restore the foreground service after boot", e)
-            }
-        }
-
-        /** Leaves the main thread free for onCreate before a home script opens its terminal. */
-        suspend fun startForHomeScript(context: Context) {
-            if (foreground.value != null) return
-            try {
-                start(context)
-            } catch (e: RuntimeException) {
-                // A refused request has no foreground deadline. Keep the existing best-effort script launch.
-                Log.w(TAG, "Could not start the terminal service for a home script", e)
-                return
-            }
-            withTimeout(15_000L) { foreground.first { it != null } }
         }
 
         fun stop(context: Context) {
@@ -209,7 +181,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
         val exited = BackgroundRecovery.hasExited(this)
-        if (foreground.value !== this || (exited && (intent == null || action == ACTION_RESTORE_AFTER_BOOT))) {
+        if (foreground.value !== this || (exited && intent == null)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -234,7 +206,6 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         }
 
         if (exited) return START_NOT_STICKY
-        BackgroundRecovery.rememberServiceStarted(this)
         return START_STICKY
     }
 

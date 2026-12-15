@@ -1,0 +1,221 @@
+{
+  "thread": "resume",
+  "snapshot_after": 8,
+  "events": [
+    {
+      "method": "turn/started",
+      "params": {
+        "threadId": "resume",
+        "turn": {
+          "id": "1",
+          "status": "inProgress",
+          "items": []
+        }
+      }
+    },
+    {
+      "method": "item/completed",
+      "params": {
+        "threadId": "resume",
+        "turnId": "1",
+        "item": {
+          "type": "userMessage",
+          "id": "u1",
+          "content": [
+            {
+              "type": "text",
+              "text": "What is 3 + 4?"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "item/completed",
+      "params": {
+        "threadId": "resume",
+        "turnId": "1",
+        "item": {
+          "type": "agentMessage",
+          "id": "a1",
+          "text": "Seven."
+        }
+      }
+    },
+    {
+      "method": "turn/completed",
+      "params": {
+        "threadId": "resume",
+        "turn": {
+          "id": "1",
+          "status": "completed",
+          "durationMs": 1234
+        }
+      }
+    },
+    {
+      "method": "turn/started",
+      "params": {
+        "threadId": "resume",
+        "turn": {
+          "id": "2",
+          "status": "inProgress",
+          "items": []
+        }
+      }
+    },
+    {
+      "method": "item/completed",
+      "params": {
+        "threadId": "resume",
+        "turnId": "2",
+        "item": {
+          "type": "userMessage",
+          "id": "u2",
+          "content": [
+            {
+              "type": "text",
+              "text": "Double the result."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "item/started",
+      "params": {
+        "threadId": "resume",
+        "turnId": "2",
+        "item": {
+          "type": "agentMessage",
+          "id": "a2",
+          "text": ""
+        }
+      }
+    },
+    {
+      "method": "item/agentMessage/delta",
+      "params": {
+        "threadId": "resume",
+        "turnId": "2",
+        "itemId": "a2",
+        "delta": "The answer is "
+      }
+    },
+    {
+      "method": "item/agentMessage/delta",
+      "params": {
+        "threadId": "resume",
+        "turnId": "2",
+        "itemId": "a2",
+        "delta": "fourteen."
+      }
+    },
+    {
+      "method": "item/completed",
+      "params": {
+        "threadId": "resume",
+        "turnId": "2",
+        "item": {
+          "type": "agentMessage",
+          "id": "a2",
+          "text": "The answer is fourteen."
+        }
+      }
+    },
+    {
+      "method": "turn/completed",
+      "params": {
+        "threadId": "resume",
+        "turn": {
+          "id": "2",
+          "status": "completed",
+          "durationMs": 1234
+        }
+      }
+    }
+  ],
+  "snapshot": [
+    {
+      "id": "2",
+      "status": "inProgress",
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "u2",
+          "content": [
+            {
+              "type": "text",
+              "text": "Double the result."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "status": "completed",
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "u1",
+          "content": [
+            {
+              "type": "text",
+              "text": "What is 3 + 4?"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "a1",
+          "text": "Seven."
+        }
+      ]
+    }
+  ],
+  "final": [
+    {
+      "id": "2",
+      "status": "completed",
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "u2",
+          "content": [
+            {
+              "type": "text",
+              "text": "Double the result."
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "a2",
+          "text": "The answer is fourteen."
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "status": "completed",
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "u1",
+          "content": [
+            {
+              "type": "text",
+              "text": "What is 3 + 4?"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "a1",
+          "text": "Seven."
+        }
+      ]
+    }
+  ]
+}

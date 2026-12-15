@@ -689,7 +689,7 @@ fun ChatInputBar(
                     .fillMaxWidth()
                     .then(if (expanded) Modifier.weight(1f) else Modifier),
                 shape = RoundedCornerShape(24.dp),
-                color = if (hasThemeWallpaper()) cardColor.copy(alpha = cardColor.alpha * 0.72f) else cardColor,
+                color = cardColor,
                 contentColor = contentColorFor(cardColor),
                 border = BorderStroke(
                     1.dp,

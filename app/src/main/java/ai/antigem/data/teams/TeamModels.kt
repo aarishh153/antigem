@@ -17,14 +17,12 @@ internal val TeamJson = Json {
 @Serializable
 data class ModelChoice(val model: String = "", val effort: String = "")
 
-/** A member's face: a pet (kind + colour set, or a picture pet pack), or an emoji on a colour. */
+/** Emoji and colour for a team member. Older team exports may supply a named avatar. */
 @Serializable
 data class MemberLook(
-    /** "pet" | "pack" | "emoji" */
-    val kind: String = "pet",
-    val pet: String = "GEMMY",
+    val kind: String = "emoji",
+    @kotlinx.serialization.SerialName("pet") val legacyAvatar: String? = null,
     val colorSet: Int = 0,
-    val packId: String? = null,
     val emoji: String = "",
     val color: String = ""
 )

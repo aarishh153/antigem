@@ -13,7 +13,7 @@ class TeamsPhase7Test {
     private val plan = TeamPlan(
         teams = listOf(PlanTeam("Dev squad", "Builds features", "Maya", listOf("Maya", "Theo"), notes = "- Every API change gets a review")),
         members = listOf(
-            PlanMember("Maya", role = "Lead", soul = "You lead.\nShort updates.", agent = "CLAUDE", model = "haiku", look = MemberLook(pet = "KITSU", colorSet = 2)),
+            PlanMember("Maya", role = "Lead", soul = "You lead.\nShort updates.", agent = "CLAUDE", model = "haiku", look = MemberLook(emoji = "🦊", colorSet = 2)),
             PlanMember("Theo", role = "Developer", soul = "You write code.", agent = "CODEX", self = "- I test first")
         ),
         routines = listOf(PlanRoutine("Maya", "Morning summary", "weekdays 09:00", "Summarise yesterday's work."))
@@ -28,6 +28,15 @@ class TeamsPhase7Test {
         // Windows line ends and a bare JSON file read too
         assertEquals(plan, TeamShare.parse(md.replace("\n", "\r\n")).getOrThrow())
         assertEquals(plan, TeamShare.parse(TeamJson.encodeToString(TeamPlan.serializer(), plan)).getOrThrow())
+    }
+
+    @Test fun olderAvatarsCanBeReadButNewMembersUseEmoji() {
+        val legacy = TeamJson.decodeFromString(MemberLook.serializer(), """{"kind":"pet","pet":"KITSU","colorSet":2}""")
+        assertEquals("KITSU", legacy.legacyAvatar)
+        assertEquals(2, legacy.colorSet)
+        val fresh = TeamJson.encodeToString(MemberLook.serializer(), MemberLook(emoji = "🦊"))
+        assertTrue(fresh.contains("emoji"))
+        assertTrue(!fresh.contains("pet"))
     }
 
     @Test fun badFilesAreRefused() {

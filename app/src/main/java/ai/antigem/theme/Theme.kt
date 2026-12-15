@@ -131,8 +131,6 @@ fun GeminiTheme(
         else ai.antigem.data.clipboard.SafeComposeClipboard(context, platformClipboard)
     }
     val layoutDirection = ai.antigem.i18n.appLayoutDirection(rtl)
-    val themeId = ThemeManager.themeFor(darkTheme).id
-    val typography = androidx.compose.runtime.remember(themeId) { ThemeExtras.typographyFor(themeId) }
     CompositionLocalProvider(
         LocalIsDarkTheme provides darkTheme,
         ai.antigem.i18n.LocalLanguageVersion provides languageVersion,
@@ -141,7 +139,7 @@ fun GeminiTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = typography,
+            typography = Typography,
             content = content
         )
     }

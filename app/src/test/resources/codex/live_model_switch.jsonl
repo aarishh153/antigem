@@ -1,0 +1,25 @@
+{"method":"thread/tokenUsage/updated","params":{"threadId":"model-switch","turnId":"previous","tokenUsage":{"total":{"inputTokens":100,"cachedInputTokens":10,"outputTokens":12,"totalTokens":112},"last":{"inputTokens":100,"cachedInputTokens":10,"outputTokens":12,"totalTokens":112}}}}
+{"method":"thread/settings/updated","params":{"threadId":"model-switch","threadSettings":{"model":"gpt-6-luna"}}}
+{"method":"turn/started","params":{"threadId":"model-switch","turn":{"id":"1","status":"inProgress","items":[]}}}
+{"method":"item/completed","params":{"threadId":"model-switch","turnId":"1","item":{"type":"userMessage","id":"u1","content":[{"type":"text","text":"Three flocks of six birds. How many birds?"}]}}}
+{"method":"item/started","params":{"threadId":"model-switch","turnId":"1","item":{"type":"reasoning","id":"r1","summary":[]}}}
+{"method":"item/reasoning/summaryPartAdded","params":{"threadId":"model-switch","turnId":"1","itemId":"r1","summaryIndex":0}}
+{"method":"item/reasoning/summaryTextDelta","params":{"threadId":"model-switch","turnId":"1","itemId":"r1","summaryIndex":0,"delta":"Calculating flock size"}}
+{"method":"item/completed","params":{"threadId":"model-switch","turnId":"1","item":{"type":"reasoning","id":"r1","summary":["Calculating flock size"]}}}
+{"method":"item/started","params":{"threadId":"model-switch","turnId":"1","item":{"type":"agentMessage","id":"a1","text":""}}}
+{"method":"item/agentMessage/delta","params":{"threadId":"model-switch","turnId":"1","itemId":"a1","delta":"18"}}
+{"method":"item/completed","params":{"threadId":"model-switch","turnId":"1","item":{"type":"agentMessage","id":"a1","text":"18"}}}
+{"method":"thread/tokenUsage/updated","params":{"threadId":"model-switch","turnId":"1","tokenUsage":{"total":{"inputTokens":200,"cachedInputTokens":20,"outputTokens":24,"totalTokens":224},"last":{"inputTokens":100,"cachedInputTokens":10,"outputTokens":12,"totalTokens":112}}}}
+{"method":"turn/completed","params":{"threadId":"model-switch","turn":{"id":"1","status":"completed","durationMs":1234}}}
+{"method":"thread/settings/updated","params":{"threadId":"model-switch","threadSettings":{"model":"gpt-5.6-terra"}}}
+{"method":"turn/started","params":{"threadId":"model-switch","turn":{"id":"2","status":"inProgress","items":[]}}}
+{"method":"item/completed","params":{"threadId":"model-switch","turnId":"2","item":{"type":"userMessage","id":"u2","content":[{"type":"text","text":"Five fly away. How many remain?"}]}}}
+{"method":"item/started","params":{"threadId":"model-switch","turnId":"2","item":{"type":"reasoning","id":"r2","summary":[]}}}
+{"method":"item/reasoning/summaryPartAdded","params":{"threadId":"model-switch","turnId":"2","itemId":"r2","summaryIndex":0}}
+{"method":"item/reasoning/summaryTextDelta","params":{"threadId":"model-switch","turnId":"2","itemId":"r2","summaryIndex":0,"delta":"Calculating final quantities"}}
+{"method":"item/completed","params":{"threadId":"model-switch","turnId":"2","item":{"type":"reasoning","id":"r2","summary":["Calculating final quantities"]}}}
+{"method":"item/started","params":{"threadId":"model-switch","turnId":"2","item":{"type":"agentMessage","id":"a2","text":""}}}
+{"method":"item/agentMessage/delta","params":{"threadId":"model-switch","turnId":"2","itemId":"a2","delta":"13"}}
+{"method":"item/completed","params":{"threadId":"model-switch","turnId":"2","item":{"type":"agentMessage","id":"a2","text":"13"}}}
+{"method":"thread/tokenUsage/updated","params":{"threadId":"model-switch","turnId":"2","tokenUsage":{"total":{"inputTokens":300,"cachedInputTokens":30,"outputTokens":36,"totalTokens":336},"last":{"inputTokens":100,"cachedInputTokens":10,"outputTokens":12,"totalTokens":112}}}}
+{"method":"turn/completed","params":{"threadId":"model-switch","turn":{"id":"2","status":"completed","durationMs":1234}}}

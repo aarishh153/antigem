@@ -7,7 +7,6 @@ import android.util.Log
 internal object BackgroundRecovery {
     private const val TAG = "BackgroundRecovery"
     private const val EXITED = "user_exited"
-    private const val SERVICE_STARTED = "foreground_service_started"
 
     private fun prefs(context: Context) = context.getSharedPreferences("background_recovery", Context.MODE_PRIVATE)
 
@@ -20,17 +19,8 @@ internal object BackgroundRecovery {
     fun onUserExit(context: Context) {
         if (hasExited(context)) return
         // The process is about to be killed. Finish writing before an accessibility rebind can read this.
-        if (!prefs(context).edit().putBoolean(EXITED, true).remove(SERVICE_STARTED).commit()) {
+        if (!prefs(context).edit().putBoolean(EXITED, true).commit()) {
             Log.w(TAG, "Could not save app exit")
         }
     }
-
-    fun rememberServiceStarted(context: Context) {
-        val prefs = prefs(context)
-        if (!prefs.getBoolean(SERVICE_STARTED, false)) {
-            prefs.edit().putBoolean(SERVICE_STARTED, true).apply()
-        }
-    }
-
-    fun wasServiceStarted(context: Context): Boolean = prefs(context).getBoolean(SERVICE_STARTED, false)
 }

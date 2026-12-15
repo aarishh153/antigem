@@ -13,13 +13,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Replays real Codex app-server traffic (recorded from codex-cli 0.167 on a live account) through [CodexTranscript]:
+ * Replays synthetic Codex app-server fixtures through [CodexTranscript]:
  * the model of each reply, its token card, the thinking block, a chat reopened from history, and a review.
  */
 class CodexTranscriptTest {
 
     private fun resource(name: String): String =
-        javaClass.classLoader!!.getResource("codex/$name")!!.readText()
+        requireNotNull(javaClass.getResource("/codex/$name")) { "Missing Codex fixture: $name" }.readText()
 
     private fun replay(t: CodexTranscript, file: String, skipLast: Int = 0) {
         val lines = resource(file).lines().filter { it.isNotBlank() }
@@ -101,7 +101,7 @@ class CodexTranscriptTest {
             assertEquals(r.modelId, usage!!.model)
             assertTrue(usage.totalTokens > 0 && usage.durationMs > 0)
         }
-        // the numbers are Codex's own record of the turn
+        // usage comes from the metadata for the matching turn
         val firstTurn = (stored.last() as JsonObject).str("id")!!
         assertEquals(meta[firstTurn]!!.usage!!.totalTokens, replies[0].tokenUsage!!.totalTokens)
         // and history alone (no record available) still renders, without cards
@@ -130,7 +130,7 @@ class CodexTranscriptTest {
     }
 
     /**
-     * Recorded: a chat whose second reply was streaming when its history was read (Codex had saved only the prompt of
+     * A chat whose second reply was streaming when its history was read (Codex had saved only the prompt of
      * that turn). Coming back to the chat must keep what was streamed so far, and end with the whole answer.
      */
     @Test
@@ -179,7 +179,7 @@ class CodexTranscriptTest {
     fun usageRepeatedOnResumeDoesNotOpenATurn() {
         val tid = threadOf("live_model_switch.jsonl")
         val t = CodexTranscript(tid)
-        // the first usage event recorded is that of an older turn, repeated when the chat was resumed
+        // the first usage event is that of an older turn, repeated when the chat was resumed
         val first = CodexJson.parseToJsonElement(resource("live_model_switch.jsonl").lines().first { it.contains("thread/tokenUsage/updated") }).obj()!!
         t.apply(first.str("method")!!, first["params"].obj()!!)
         assertFalse(t.isTurnActive)

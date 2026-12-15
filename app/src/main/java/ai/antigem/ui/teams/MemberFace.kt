@@ -67,8 +67,8 @@ fun FaceArt(look: MemberLook, size: Dp, name: String) {
     val tint = MEMBER_PALETTES[look.colorSet.coerceAtLeast(0) % MEMBER_PALETTES.size]
     val glyph = when {
         look.emoji.isNotBlank() -> look.emoji
-        else -> when (look.pet.uppercase()) {
-            "GEMMY" -> "🤖"
+        else -> when (look.legacyAvatar?.uppercase()) {
+            null, "GEMMY" -> "🤖"
             "KITSU" -> "🦊"
             "FROST" -> "❄️"
             "BEEP" -> "⚡"

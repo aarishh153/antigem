@@ -56,7 +56,6 @@ import ai.antigem.data.notes.NotesRepository
 import ai.antigem.data.notes.TodoItem
 import ai.antigem.theme.ClaudeTerracotta
 import ai.antigem.theme.chatPartBackground
-import ai.antigem.theme.pageWallpaper
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -169,8 +168,7 @@ fun NotesScreen(
     BackHandler(enabled = isVisible && openId != null) { closeEditor() }
 
     Scaffold(
-        // the chat's wallpaper behind the page (Settings → Chat wallpaper); its background then lets it show through
-        modifier = modifier.fillMaxSize().pageWallpaper(),
+        modifier = modifier.fillMaxSize(),
         containerColor = chatPartBackground(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbar, Modifier.navigationBarsPadding().imePadding()) }
@@ -233,7 +231,6 @@ private fun NotesList(
     val others = shown.filterNot { it.pinned }
 
     Column(Modifier.fillMaxSize()) {
-        // see-through over a wallpaper (no shadow then: it would show through as a grey band)
         val barColor = chatPartBackground()
         Surface(color = barColor, shadowElevation = if (barColor == Color.Transparent) 0.dp else 1.dp) {
             Column(Modifier.fillMaxWidth().statusBarsPadding()) {

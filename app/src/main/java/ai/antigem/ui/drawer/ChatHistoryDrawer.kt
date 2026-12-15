@@ -1,6 +1,5 @@
 package ai.antigem.ui.drawer
 
-import ai.antigem.theme.pageWallpaper
 import ai.antigem.data.clipboard.SafeClipboard
 import ai.antigem.ui.components.AgentLogo
 import ai.antigem.ui.components.label
@@ -660,14 +659,9 @@ fun ChatHistoryDrawer(
         )
     }
 
-    // the theme's wallpaper in the sidebar too (TEST, see ThemeExtras): drawn behind a see-through sheet, cut to its
-    // shape. The pages' shared picture (the left part of the same full-screen wallpaper), not one of its own.
-    val sidebarWallpaper = ai.antigem.theme.hasThemeWallpaper()
     ModalDrawerSheet(
-        modifier = modifier
-            .fillMaxWidth(0.82f)
-            .then(if (sidebarWallpaper) Modifier.clip(DrawerDefaults.shape).pageWallpaper() else Modifier),
-        drawerContainerColor = if (sidebarWallpaper) Color.Transparent else MaterialTheme.colorScheme.surface,
+        modifier = modifier.fillMaxWidth(0.82f),
+        drawerContainerColor = MaterialTheme.colorScheme.surface,
         drawerTonalElevation = 0.dp
     ) {
         Column(

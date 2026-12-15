@@ -1,6 +1,5 @@
 package ai.antigem.ui.settings
 
-import ai.antigem.theme.pageWallpaper
 import ai.antigem.theme.chatPartBackground
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -568,9 +567,8 @@ fun SettingsDialog(
 
     // every list in settings bounces at its ends like iOS instead of Android's stretch
     ai.antigem.ui.components.ProvideBouncyOverscroll {
-    // the chat's wallpaper behind Settings too (Settings → Chat wallpaper); the page and its top bar then let it show
     Surface(
-        modifier = Modifier.fillMaxSize().pageWallpaper(),
+        modifier = Modifier.fillMaxSize(),
         color = chatPartBackground()
     ) {
         Column(
@@ -1074,7 +1072,6 @@ fun SettingsDialog(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .pageWallpaper()
                     .background(chatPartBackground())
                     // touches stop here, not on the page underneath
                     .pointerInput(Unit) { detectTapGestures { } }

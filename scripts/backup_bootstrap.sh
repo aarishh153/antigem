@@ -107,6 +107,12 @@ if [ "$INCLUDE_SECRETS" != 1 ]; then
         "home/.gemini/*token*"
         "*/.claude/.credentials.json"
         "*/.codex/auth.json"
+        # Upgrades can leave old agent credentials in the home folder.
+        "*/.local/share/opencode/auth.json"
+        "*/.local/share/opencode/mcp-auth.json"
+        "*/.antigem_bridge/opencode/custom_providers.json"
+        "*/.antigem_bridge/opencode/opencode.json"
+        "*/.local/share/dsh/config.json"
         "*/.config/gh/hosts.yml"
         "*/.git-credentials"
         "*/.netrc"

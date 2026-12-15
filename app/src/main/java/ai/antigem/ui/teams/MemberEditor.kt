@@ -120,7 +120,7 @@ fun MemberEditor(vm: ChatViewModel, memberId: String?, onDone: (createdId: Strin
                     Box(
                         Modifier.size(52.dp).clip(CircleShape)
                             .border(if (selected) 3.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
-                            .selectable(selected = selected, role = Role.RadioButton) { look = look.copy(kind = "emoji", emoji = avatar, pet = "") },
+                            .selectable(selected = selected, role = Role.RadioButton) { look = look.copy(kind = "emoji", emoji = avatar, legacyAvatar = null) },
                         contentAlignment = Alignment.Center
                     ) {
                         FaceArt(MemberLook(kind = "emoji", emoji = avatar, colorSet = look.colorSet), if (selected) 50.dp else 40.dp, name)

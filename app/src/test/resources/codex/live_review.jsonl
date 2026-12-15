@@ -1,0 +1,7 @@
+{"method":"turn/started","params":{"threadId":"review","turn":{"id":"outer","status":"inProgress","items":[]}}}
+{"method":"item/completed","params":{"threadId":"review","turnId":"outer","item":{"type":"userMessage","id":"uouter","content":[{"type":"text","text":"Review the arithmetic: 2 + 2 = 4."}]}}}
+{"method":"item/completed","params":{"threadId":"review","turnId":"outer","item":{"type":"enteredReviewMode","id":"r1","review":"Arithmetic"}}}
+{"method":"turn/started","params":{"threadId":"review","turn":{"id":"inner","status":"inProgress","items":[],"rootTurnId":"outer"}}}
+{"method":"item/completed","params":{"threadId":"review","turnId":"inner","item":{"type":"agentMessage","id":"ainner","text":"The sum is correct."}}}
+{"method":"item/completed","params":{"threadId":"review","turnId":"outer","item":{"type":"exitedReviewMode","id":"r2","review":"Yes, 2 + 2 = 4."}}}
+{"method":"turn/completed","params":{"threadId":"review","turn":{"id":"outer","status":"completed","durationMs":1234}}}
