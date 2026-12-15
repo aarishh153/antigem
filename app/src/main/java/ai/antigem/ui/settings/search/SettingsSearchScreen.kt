@@ -522,7 +522,7 @@ private fun ResultRow(hit: SettingsHit, showTop: Boolean, onOpen: (SettingsIndex
     val scope = rememberCoroutineScope()
     // the place under the card's page: "Chat alerts" (the whole path in Recently opened)
     val place = if (showTop) e.path else e.path.substringAfter(" › ", "")
-    val settingKey = e.jarvis
+    val settingKey = e.liveKey
     val isSwitch = remember(settingKey) { settingKey != null && searchSettingIsSwitch(settingKey) }
     var refresh by remember { mutableIntStateOf(0) }
     val value by produceState<Any?>(null, settingKey, refresh) {

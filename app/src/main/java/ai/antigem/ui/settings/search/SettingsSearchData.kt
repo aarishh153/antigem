@@ -74,7 +74,7 @@ internal object SettingsSearchData {
             out += SettingsIndexEntry(
                 id = f[0], section = section, page = page,
                 title = GeneratedSettingsIndex.title(i), hint = GeneratedSettingsIndex.hint(i),
-                keywords = f.getOrNull(2).orEmpty(), jarvis = f.getOrNull(3)?.takeIf { it.isNotEmpty() },
+                keywords = f.getOrNull(2).orEmpty(), liveKey = f.getOrNull(3)?.takeIf { it.isNotEmpty() },
                 kind = Kind.SETTING, path = path(section, page)
             )
         }

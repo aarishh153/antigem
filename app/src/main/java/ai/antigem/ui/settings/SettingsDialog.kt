@@ -1759,7 +1759,7 @@ private fun AppearanceSubScreen(
 
         Row(
             modifier = Modifier.searchableSetting(
-                SettingsSection.APPEARANCE, L.settings.dialog.colorTheme, keywords = "dark light night mode system", jarvis = "theme_mode"
+                SettingsSection.APPEARANCE, L.settings.dialog.colorTheme, keywords = "dark light night mode system", liveKey = "theme_mode"
             ).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -1893,7 +1893,7 @@ private fun AppearanceSubScreen(
         Row(
             modifier = Modifier.searchableSetting(
                 SettingsSection.APPEARANCE, L.settings.dialog.chatTextSize, hint = L.settings.dialog.scalesMessagesMarkdownAndCodeBlocks,
-                keywords = "font zoom scale message bigger smaller", jarvis = "chat_font_scale"
+                keywords = "font zoom scale message bigger smaller", liveKey = "chat_font_scale"
             ).fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -2045,7 +2045,7 @@ private fun AppearanceSubScreen(
             border = cardBorder,
             modifier = Modifier.searchableSetting(
                 SettingsSection.APPEARANCE, L.settings.dialog.groupAgentSteps, hint = L.settings.dialog.runsOfThinkingAndToolCalls,
-                keywords = "fold collapse tool calls pill", jarvis = "group_agent_steps"
+                keywords = "fold collapse tool calls pill", liveKey = "group_agent_steps"
             ).fillMaxWidth()
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -2090,7 +2090,7 @@ private fun AppearanceSubScreen(
                     FlowRow(
                         modifier = Modifier.searchableSetting(
                             SettingsSection.APPEARANCE, L.settings.dialog.foldAfterStepsInARow,
-                            keywords = "group agent minimum pill", jarvis = "group_steps_min"
+                            keywords = "group agent minimum pill", liveKey = "group_steps_min"
                         ).fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -2137,7 +2137,7 @@ private fun AppearanceSubScreen(
                     modifier = Modifier
                         .searchableSetting(
                             SettingsSection.APPEARANCE, L.settings.dialog.showMessageStats, hint = L.settings.dialog.tokenCountsCachePercentageAndTime,
-                            keywords = "tokens usage time", jarvis = "show_message_stats"
+                            keywords = "tokens usage time", liveKey = "show_message_stats"
                         )
                         .fillMaxWidth()
                         .padding(16.dp)
@@ -6233,13 +6233,13 @@ private fun BackupsSubScreen(
         }
 
         SearchableSetting(
-            SettingsSection.BACKUPS, L.settings.dialog.backUpChats, hint = L.settings.dialog.antigravityClaudeCodeCodexAndOpencode,
+            SettingsSection.BACKUPS, L.settings.dialog.backUpChats, hint = L.settings.dialog.backedUpAgents,
             keywords = "agent history export save zip"
         ) {
             BackupActionCard(
                 icon = Icons.Outlined.Chat,
                 title = L.settings.dialog.agentChats,
-                subtitle = L.settings.dialog.antigravityClaudeCodeCodexAndOpencode,
+                subtitle = L.settings.dialog.backedUpAgents,
                 description = L.settings.dialog.chatsSettingsSkillsPluginsAndSign,
                 savesTo = StoragePaths.shortPath(StoragePaths.defaultBackupDir) + "/chats_backup_<time>.zip",
                 note = L.settings.dialog.includesYourAgentsSignIns,

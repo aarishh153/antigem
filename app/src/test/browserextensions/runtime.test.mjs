@@ -77,17 +77,66 @@ test('match patterns use host boundaries and resource paths cannot escape',async
   assert.equal(matches('https://*.google.com/*','https://google.com/x'),true);assert.equal(matches('https://*.google.com/*','https://x.google.com/x'),true);assert.equal(matches('https://*.google.com/*','https://evilgoogle.com/x'),false);
   const {root,dir}=await fixture(t);fs.writeFileSync(path.join(root,'secret'),'x');assert.throws(()=>safeFile(dir,'../secret'),/escapes/);
 });
-test('unmodified flow_mcp worker loads with its callback storage and lifecycle APIs',async t=>{
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'antigem-flow-smoke-'));const host=new ExtensionHost({stateRoot:root});t.after(async()=>{await host.close();fs.rmSync(root,{recursive:true,force:true});});
-  host.browser.request = async (context, method) => { if (method === 'tabs.query' || method === 'windows.getAll') return []; return {}; };
-  const ext=await host.loadExtension(path.resolve('flow_mcp'));await tick();assert.equal(ext.manifest.name,'DeepX - Antigravity Flow Bridge');assert.equal(ext.background.client.chrome.storage.onChanged.hasListeners(),true);
+// The original Chrome extension is an optional, git-ignored compatibility fixture.
+// Exercise the same worker APIs on a fresh checkout as well.
+test('worker receives install and startup events and observes callback storage writes', {timeout: 5000}, async t => {
+  const {ext} = await fixture(t, `
+    const lifecycle = [];
+    chrome.runtime.onInstalled.addListener(({reason}) => lifecycle.push(reason));
+    chrome.runtime.onStartup.addListener(() => lifecycle.push('startup'));
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.probe) {
+        chrome.storage.local.get('probe', ({probe}) => {
+          chrome.storage.local.set({observed: {probe, lifecycle}});
+        });
+      }
+    });
+  `);
+  const chrome = ext.background.client.chrome;
+  assert.equal(chrome.storage.onChanged.hasListeners(), true);
+  const observed = new Promise(resolve => {
+    chrome.storage.onChanged.addListener(changes => {
+      if (changes.observed) resolve(changes.observed.newValue);
+    });
+  });
+  await chrome.storage.local.set({probe: 'ready'});
+  const result = await observed;
+  assert.equal(result.probe, 'ready');
+  assert.deepEqual(Array.from(result.lifecycle), ['install', 'startup']);
 });
+
+if (fs.existsSync('flow_mcp')) {
+  test('unmodified flow_mcp worker loads with its callback storage and lifecycle APIs',async t=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'antigem-flow-smoke-'));const host=new ExtensionHost({stateRoot:root});t.after(async()=>{await host.close();fs.rmSync(root,{recursive:true,force:true});});
+    host.browser.request = async (context, method) => { if (method === 'tabs.query' || method === 'windows.getAll') return []; return {}; };
+    const ext=await host.loadExtension(path.resolve('flow_mcp'));await tick();assert.equal(ext.manifest.name,'DeepX - Antigravity Flow Bridge');assert.equal(ext.background.client.chrome.storage.onChanged.hasListeners(),true);
+  });
+}
+
 test('bundled Flow registers all tools including every Chrome MCP name',async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'antigem-tool-sets-'));const host=new ExtensionHost({stateRoot:root});t.after(async()=>{await host.close();fs.rmSync(root,{recursive:true,force:true});});
   host.browser.request=async(context,method)=>method==='tabs.query'?[]:{};
   await host.loadExtension(path.resolve('extensions/google-flow'));await tick();
   const tools=host.listTools();assert.equal(tools.filter(t=>t.name.startsWith('flow_')).length,42);assert.equal(new Set(tools.map(t=>t.name)).size,65);
-  const originals=fs.readdirSync('flow_mcp/deepx-mcp/schemas').filter(n=>n.endsWith('.json')).map(n=>JSON.parse(fs.readFileSync(path.join('flow_mcp/deepx-mcp/schemas',n),'utf8')).name).filter(n=>n?.startsWith('deepx_'));for(const name of originals)assert.ok(tools.some(t=>t.name===name),name);
+  // Pin the full Chrome tool contract independently of the bundled manifest.
+  const expected = [
+    'deepx_status', 'deepx_get_options', 'deepx_generate_video',
+    'deepx_generate_image', 'deepx_batch_generate', 'deepx_rapid_batch_dispatch',
+    'deepx_analyze_and_breakdown_script', 'deepx_rapid_storyboard_autopilot', 'deepx_auto_character_pipeline',
+    'deepx_check_status', 'deepx_upload_asset', 'deepx_list_characters',
+    'deepx_download_media', 'deepx_cancel_job', 'deepx_rename_project',
+    'deepx_open_new_project', 'deepx_rename_character', 'deepx_upload_character',
+    'deepx_generate_character', 'deepx_attach_library_reference', 'deepx_attach_references_batch',
+    'deepx_auto_chain_scene', 'deepx_eval_script',
+  ];
+  assert.deepEqual(tools.map(t => t.name).filter(n => n.startsWith('deepx_')).sort(), expected.sort());
+  if (fs.existsSync('flow_mcp')) {
+    const schemas = 'flow_mcp/deepx-mcp/schemas';
+    for (const file of fs.readdirSync(schemas).filter(n => n.endsWith('.json'))) {
+      const {name} = JSON.parse(fs.readFileSync(path.join(schemas, file), 'utf8'));
+      if (name?.startsWith('deepx_')) assert.ok(tools.some(t => t.name === name), name);
+    }
+  }
   const invalid=await host.callTool('flow_generate_image',{prompt:'test',count:10},'google-flow');assert.equal(invalid.isError,true);assert.match(invalid.content[0].text,/count/);
 });
 test('separate MCP servers isolate lists and calls, including identical tool names',async t=>{

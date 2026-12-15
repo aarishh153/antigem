@@ -235,6 +235,9 @@ func TestLargeFilesAndTracking(t *testing.T) {
 
 func TestDeleteOldKeepsNewAndLookup(t *testing.T) {
 	m, proj := setup(t)
+	// Turn schedules automatic retention. Keep it from deleting the backdated
+	// record before the explicit 30-day deletion under test gets to it.
+	m.settings.RetentionDays = 0
 	old := turn(t, m, proj, "c", "k-old")
 	write(t, filepath.Join(proj, "a.txt"), "a-mid\n")
 	mid := turn(t, m, proj, "c", "k-mid")

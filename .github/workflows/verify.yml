@@ -29,6 +29,7 @@ jobs:
           cp ../version.json pkg/buildinfo/version.json
           go vet ./...
           go test ./...
+          go test ./pkg/checkpoint -run '^TestDeleteOldKeepsNewAndLookup$' -count=10
 
   android-compile-and-unit-tests:
     name: Gradle Compile & Unit Tests
@@ -67,5 +68,24 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :termux-am:compileDebugJavaWithJavac --stacktrace
 
-      - name: Run Browser Extension Workflow Tests
-        run: node --experimental-vm-modules --test app/src/test/browserextensions/workflows.test.mjs
+      - name: Report Android unit test results
+        if: always()
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          suites = [ET.parse(p).getroot() for p in Path("app/build/test-results/testDebugUnitTest").glob("TEST-*.xml")]
+          counts = {key: sum(int(s.get(key, 0)) for s in suites) for key in ("tests", "failures", "errors", "skipped")}
+          print("Android unit tests", counts)
+          for case in (c for s in suites for c in s.iter("testcase")):
+              for result in case:
+                  if result.tag in ("failure", "error", "skipped"):
+                      print(case.get("classname"), case.get("name"), result.tag, result.get("message", "")[:500])
+          if not counts["tests"] or counts["failures"] or counts["errors"]:
+              raise SystemExit(1)
+          PYTHON
+
+      - name: Run all browser extension tests
+        if: always()
+        run: node --experimental-vm-modules --test app/src/test/browserextensions/*.test.mjs

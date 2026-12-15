@@ -19,7 +19,7 @@ internal class SettingsIndexEntry(
     val hint: String?,
     val keywords: String,
     /** Live setting key whose current value the search result shows. */
-    val jarvis: String?,
+    val liveKey: String?,
     val kind: Kind,
     /** Where it is, e.g. "Agents › Chat alerts"; the page itself is not in it for [Kind.PAGE]. */
     val path: String,
