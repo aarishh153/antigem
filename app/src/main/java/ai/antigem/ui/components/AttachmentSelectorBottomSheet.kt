@@ -3,6 +3,8 @@ package ai.antigem.ui.components
 import ai.antigem.theme.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +35,7 @@ fun AttachmentSelectorBottomSheet(
     onTakePhoto: () -> Unit,
     onPickFile: () -> Unit,
     onPickFromFiles: () -> Unit,
+    tools: @Composable () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(
@@ -46,6 +49,7 @@ fun AttachmentSelectorBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .arqonSky().verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .padding(bottom = 24.dp)
         ) {
@@ -107,6 +111,7 @@ fun AttachmentSelectorBottomSheet(
                     onPickFromFiles()
                 }
             )
+            tools()
         }
     }
 }
@@ -120,11 +125,11 @@ private fun AttachmentOptionRow(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.Transparent,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .arqonGlass(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
     ) {
         Row(

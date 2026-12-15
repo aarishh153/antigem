@@ -6,7 +6,6 @@ import ai.antigem.theme.arqonGlass
 import ai.antigem.theme.arqonSky
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -14,7 +13,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -59,7 +57,10 @@ private fun RowScope.DockItem(label: String, icon: ImageVector, selected: Boolea
 /** Reuse the overview's routing, including the local/remote shell and install checks. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ArqonDock(mode: AppViewMode, items: List<String>, onOpen: (String) -> Unit, modifier: Modifier) {
+internal fun ArqonDock(
+    mode: AppViewMode, items: List<String>, onOpen: (String) -> Unit, modifier: Modifier,
+    sessionCount: Int, toolGroup: @Composable (dismiss: () -> Unit) -> Unit
+) {
     var tools by remember(mode) { mutableStateOf(false) }
     Box(modifier.navigationBarsPadding().height(dockHeight).fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(Modifier.padding(horizontal = 20.dp).widthIn(max = 408.dp).fillMaxWidth()
@@ -78,26 +79,30 @@ internal fun ArqonDock(mode: AppViewMode, items: List<String>, onOpen: (String) 
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
                 Text(L.settings.developer.tools, fontSize = 30.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(vertical = 14.dp))
-                val order = (items + listOf("terminal", "run", "browser", "files", "notes")).distinct()
-                order.forEach { id ->
-                    val (label, icon) = when (id) {
-                        "terminal" -> L.common.terminal to Icons.Outlined.Terminal
-                        "run" -> L.common.run to Icons.Outlined.PlayCircle
-                        "browser" -> L.common.browser to Icons.Outlined.Language
-                        "files" -> L.common.files to Icons.Outlined.FolderOpen
-                        "notes" -> L.common.notes to Icons.Outlined.EditNote
-                        "private" -> L.privateSpace.title to Icons.Outlined.Shield
-                        "teams" -> L.common.teams to Icons.Outlined.Groups
-                        else -> return@forEach
-                    }
-                    Row(Modifier.padding(vertical = 4.dp).fillMaxWidth().arqonGlass(RoundedCornerShape(17.dp), id == "terminal")
-                        .clickable(role = Role.Button) { tools = false; onOpen(id) }
-                        .padding(horizontal = 18.dp, vertical = 17.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icon, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
-                        Text(label, Modifier.weight(1f).padding(horizontal = 14.dp), fontWeight = FontWeight.SemiBold)
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
+                Column(Modifier.fillMaxWidth().arqonGlass(RoundedCornerShape(20.dp), raised = true)) {
+                    ToolRow(L.common.terminal, Icons.Outlined.Terminal,
+                        if (sessionCount > 0) "${L.drawer.chatHistoryDrawer.sessions} · $sessionCount" else null) {
+                        tools = false
+                        onOpen("terminal")
                     }
                 }
+                ToolGroupHeading(L.common.workspace)
+                val order = remember(items) { (items + listOf("run", "browser", "files", "notes")).distinct() }
+                Column(Modifier.fillMaxWidth().arqonGlass(RoundedCornerShape(19.dp))) {
+                    order.forEach { id ->
+                        val (label, icon) = when (id) {
+                            "run" -> L.common.run to Icons.Outlined.PlayCircle
+                            "browser" -> L.common.browser to Icons.Outlined.Language
+                            "files" -> L.common.files to Icons.Outlined.FolderOpen
+                            "notes" -> L.common.notesToDos to Icons.Outlined.EditNote
+                            "private" -> L.privateSpace.title to Icons.Outlined.Shield
+                            "teams" -> L.common.teams to Icons.Outlined.Groups
+                            else -> return@forEach
+                        }
+                        ToolRow(label, icon) { tools = false; onOpen(id) }
+                    }
+                }
+                toolGroup { tools = false }
             }
         }
     }

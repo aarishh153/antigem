@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import ai.antigem.ui.components.ArqonDock
+import ai.antigem.ui.components.AgentToolGroup
+import ai.antigem.ui.components.ArqonTarget
+import ai.antigem.ui.components.toolAgent
 import ai.antigem.ui.components.dockHeight
 import ai.antigem.ui.components.showArqonDock
 import androidx.compose.material3.MaterialTheme
@@ -514,6 +517,8 @@ class MainActivity : ComponentActivity() {
                         }
 
                         val terminalSessions by ai.antigem.data.local.LocalTerminalManager.sessions.collectAsState()
+                        var toolRequest by remember { mutableStateOf<ArqonTarget?>(null) }
+                        var settingsVisible by remember { mutableStateOf(false) }
                         var hasEverOpenedTerminal by remember { mutableStateOf(false) }
                         if (currentViewMode == AppViewMode.TERMINAL) {
                             hasEverOpenedTerminal = true
@@ -543,7 +548,8 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 // Keep the same composition for the editor, shell and chat as the IME comes and goes.
-                                val dockVisible = showArqonDock() && currentViewMode != AppViewMode.PRIVATE_SPACE
+                                val dockVisible = showArqonDock() && currentViewMode != AppViewMode.PRIVATE_SPACE &&
+                                    !(currentViewMode == AppViewMode.CHAT && settingsVisible)
                                 val contentArea = if (dockVisible) Modifier.navigationBarsPadding().padding(bottom = dockHeight) else Modifier
                                 Box(Modifier.fillMaxSize().then(contentArea)) {
                                     // Persistent Chat Screen (Never destroyed on toggle)
@@ -562,6 +568,9 @@ class MainActivity : ComponentActivity() {
                                     ) {
                                         ChatScreen(
                                             viewModel = chatViewModel,
+                                            requestedTool = toolRequest,
+                                            onToolConsumed = { toolRequest = null },
+                                            onSettingsVisibility = { settingsVisible = it },
                                             onNavigateToIde = {
                                                 previousViewMode = currentViewMode
                                                 currentViewMode = AppViewMode.IDE
@@ -928,7 +937,16 @@ class MainActivity : ComponentActivity() {
                                 }
                                 if (dockVisible && !showPageOverview) {
                                     ArqonDock(currentViewMode, floatingSwitcherItems, openPageFromOverview,
-                                        Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+                                        Modifier.align(androidx.compose.ui.Alignment.BottomCenter), terminalSessions.size) { dismiss ->
+                                        val conversation by chatViewModel.currentConversation.collectAsState()
+                                        val preferred by chatViewModel.newChatAgent.collectAsState()
+                                        val enabled by chatViewModel.enabledAgents.collectAsState()
+                                        AgentToolGroup(toolAgent(conversation?.agent ?: preferred, preferred, enabled)) { destination ->
+                                            dismiss()
+                                            openPageFromOverview("chat")
+                                            toolRequest = destination
+                                        }
+                                    }
                                 }
                                 val pageOverviewScope = rememberCoroutineScope()
                                 ai.antigem.ui.components.PageOverview(

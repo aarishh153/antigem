@@ -1,5 +1,7 @@
 package ai.antigem.ui.run
 
+import ai.antigem.theme.arqonGlass
+
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -557,11 +559,13 @@ private fun CommandRow(
 ) {
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(17.dp)
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = AppColors.editorPanel,
-        border = BorderStroke(0.5.dp, AppColors.editorBorder),
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).combinedClickable(onClick = onRun, onLongClick = { menu = true }, onClickLabel = L.common.run, onLongClickLabel = L.run.screen.showOptions, role = Role.Button)
+        shape = shape,
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().arqonGlass(shape).combinedClickable(
+            onClick = onRun, onLongClick = { menu = true }, onClickLabel = L.common.run,
+            onLongClickLabel = L.run.screen.showOptions, role = Role.Button)
     ) {
         Row(Modifier.padding(start = 6.dp, end = 2.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onRun) {
@@ -570,14 +574,14 @@ private fun CommandRow(
                 }
             }
             Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                Text(name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.editorText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(command, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = AppColors.editorMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(command, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (!cwd.isNullOrBlank() && cwd != "\${workspaceFolder}") {
-                    Text(L.run.screen.inCwd(cwd), fontSize = 10.5.sp, color = AppColors.editorMuted.copy(alpha = 0.8f), maxLines = 1)
+                    Text(L.run.screen.inCwd(cwd), fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L.common.more, tint = AppColors.editorMuted) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L.common.more, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(leadingIcon = { Icon(Icons.Outlined.Edit, null) }, text = { Text(L.common.edit) }, onClick = { menu = false; onEdit() })
                     DropdownMenuItem(leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, text = { Text(L.run.screen.duplicate) }, onClick = { menu = false; onDuplicate() })
@@ -598,12 +602,12 @@ private fun CommandRow(
 
 @Composable
 private fun TemplateRow(t: RunTemplate, onRun: () -> Unit, onAdd: (() -> Unit)?) {
+    val shape = RoundedCornerShape(17.dp)
     Surface(
         onClick = onRun,
-        shape = RoundedCornerShape(12.dp),
-        color = AppColors.editorPanel,
-        border = BorderStroke(0.5.dp, AppColors.editorBorder),
-        modifier = Modifier.fillMaxWidth().semantics { role = Role.Button }
+        shape = shape,
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().arqonGlass(shape).semantics { role = Role.Button }
     ) {
         Row(Modifier.padding(start = 6.dp, end = 2.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onRun) {
@@ -612,17 +616,17 @@ private fun TemplateRow(t: RunTemplate, onRun: () -> Unit, onAdd: (() -> Unit)?)
                 }
             }
             Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                Text(t.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.editorText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     (t.cwd?.let { "cd $it && " } ?: "") + t.command,
-                    fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = AppColors.editorMuted, maxLines = 2, overflow = TextOverflow.Ellipsis
+                    fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
                 t.note?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 10.5.sp, color = AppColors.editorMuted.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(it, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (onAdd != null) {
-                IconButton(onClick = onAdd) { Icon(Icons.Outlined.BookmarkAdd, L.run.screen.saveToThisProject, tint = AppColors.editorMuted) }
+                IconButton(onClick = onAdd) { Icon(Icons.Outlined.BookmarkAdd, L.run.screen.saveToThisProject, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
     }

@@ -331,7 +331,7 @@ object BuiltInThemes {
             put("border", 0xFFE5E7EB); put("fill", 0xFFF3F4F6)
             put("success_container", 0xFFE8F5E9); put("warning_container", 0xFFFFF3E0); put("danger_container", 0xFFFEF2F2); put("info_container", 0xFFE3F2FD)
             put("accent_indigo", 0xFF6366F1); put("accent_teal", 0xFF00ACC1); put("accent_pink", 0xFFEC4899)
-            put("editor_bg", 0xFF1E1E1E); put("editor_panel", 0xFF252526); put("editor_text", 0xFFD4D4D4); put("editor_muted", 0xFF888888)
+            put("editor_bg", 0xFF1E1E1E); put("editor_panel", 0xFF252526); put("editor_text", 0xFFD4D4D4); put("editor_muted", 0xFFACB9C9)
             put("editor_border", 0xFF3C3C3C); put("editor_selection", 0xFF264F78); put("editor_line", 0xFF2D2D2D)
             put("editor_added_bg", 0xFF1B4728); put("editor_added_text", 0xFFB9F6CA); put("editor_removed_bg", 0xFF4B1E1E); put("editor_removed_text", 0xFFFFCDD2)
             put("editor_info_bg", 0xFF1E293B); put("editor_info_text", 0xFF90CAF9)
@@ -367,6 +367,7 @@ object BuiltInThemes {
         m["terminal_cursor"] = 0xFFFFAA65
         m["editor_bg"] = 0xFF080E16
         m["editor_panel"] = 0xFF111D2B
+        m["editor_muted"] = 0xFFA7BBCE
         m["editor_line"] = 0xFF261E1A
         m["editor_selection"] = 0xFF394A5F
         ThemeTokens.derive(m, m.keys.toSet(), true)

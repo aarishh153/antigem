@@ -1026,22 +1026,29 @@ fun ChatHistoryDrawer(
                     }
 
                     "empty" -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(top = 40.dp),
-                            contentAlignment = Alignment.TopCenter
+                        val canStart = searchQuery.isBlank() && !showArchived && !teamsFilter && conversations.isEmpty()
+                        Column(
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                .padding(horizontal = 24.dp, vertical = 28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
+                            if (canStart) {
+                                Icon(Icons.Outlined.ChatBubbleOutline, null, Modifier.size(34.dp),
+                                    tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.height(12.dp))
+                            }
                             Text(
                                 text = if (searchQuery.isNotBlank()) L.drawer.chatHistoryDrawer.noValueChatsFoundMatchingSearchquery(if (showArchived) "archived " else "", searchQuery)
                                     else if (showArchived) L.drawer.chatHistoryDrawer.noArchivedChatsArchiveAChat
                                     else if (teamsFilter) L.teams.drawer.noTeamChatsYet
                                     else L.drawer.chatHistoryDrawer.noRecentChats,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 24.dp),
-                                fontSize = 13.5.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                                fontSize = if (canStart) 19.sp else 14.sp,
+                                fontWeight = if (canStart) FontWeight.Bold else FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
+                            if (canStart) TextButton(onClick = onNewChat) { Text(L.chat.screen.newChat) }
                         }
                     }
 

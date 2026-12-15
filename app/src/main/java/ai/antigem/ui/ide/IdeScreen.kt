@@ -1,5 +1,7 @@
 package ai.antigem.ui.ide
 
+import androidx.compose.ui.draw.drawBehind
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -1079,10 +1081,19 @@ fun IdeScreen(
                     ) {
                         items(openTabs) { tab ->
                             val isSelected = tab.path == activeTabPath
+                            // The editor canvas stays dark independently of the application's light setting.
+                            val tabAccent = if (tab.isReadOnly) Color(0xFFFFCA83) else Color(0xFFFFAA65)
                             Row(
                                 modifier = Modifier
                                     .height(if (talkBackOn) 48.dp else 38.dp)
                                     .background(if (isSelected) ai.antigem.theme.AppColors.editorBg else ai.antigem.theme.AppColors.editorPanel)
+                                    .drawBehind {
+                                        if (isSelected) {
+                                            val y = size.height - 1.dp.toPx()
+                                            drawLine(tabAccent, androidx.compose.ui.geometry.Offset(0f, y),
+                                                androidx.compose.ui.geometry.Offset(size.width, y), 2.dp.toPx())
+                                        }
+                                    }
                                     .clickable { IdeDaemonManager.setActiveTabPath(tab.path) }
                                     .padding(horizontal = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -1107,7 +1118,7 @@ fun IdeScreen(
                                 Text(
                                     text = if (tab.isModified) "${tab.name} *" else tab.name,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (isSelected) (if (tab.isReadOnly) ai.antigem.theme.AppColors.warning else ai.antigem.theme.AppColors.primary) else (if (tab.isReadOnly) ai.antigem.theme.AppColors.editorMuted else Color.LightGray),
+                                    color = if (isSelected) tabAccent else ai.antigem.theme.AppColors.editorMuted,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))

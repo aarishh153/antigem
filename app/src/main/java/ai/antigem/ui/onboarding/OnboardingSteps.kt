@@ -78,6 +78,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -253,7 +255,12 @@ internal fun AgentsStep(selected: Set<AgentKind>, onSelect: (Set<AgentKind>) -> 
                     .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onSelect(if (it) selected + agent else selected - agent) })
                     .padding(vertical = 15.dp, horizontal = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    AgentMark(agent, size = 38.dp)
+                    val focus = androidx.compose.animation.core.animateFloatAsState(
+                        targetValue = if (checked) 1f else .91f,
+                        animationSpec = androidx.compose.animation.core.tween(155, easing = EnterEasing),
+                        label = "agent selection"
+                    )
+                    AgentMark(agent, Modifier.graphicsLayer { scaleX = focus.value; scaleY = scaleX }, size = 38.dp)
                     Text(agent.label(), Modifier.padding(top = 10.dp), textAlign = TextAlign.Center,
                         fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold,
                         color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else AppColors.onBackground)
@@ -480,13 +487,23 @@ private fun ThemeSample(mode: String) {
     val light = BuiltInThemes.default(false).colors
     val dark = BuiltInThemes.default(true).colors
     Box(Modifier.fillMaxWidth().height(108.dp).clip(RoundedCornerShape(12.dp))) {
-        val halves = if (mode == "SYSTEM") listOf(light, dark) else listOf(if (mode == "LIGHT") light else dark)
-        Row(Modifier.fillMaxSize()) {
-            halves.forEach { palette ->
-                Box(Modifier.weight(1f).fillMaxSize().background(Color(palette.getValue("background").toInt())))
-            }
+        // Clip a complete miniature per palette, including its ink, so Auto stays readable on both halves.
+        if (mode != "DARK") {
+            ThemeMiniature(light, Modifier.fillMaxSize().drawWithContent {
+                clipRect(right = if (mode == "SYSTEM") size.width / 2f else size.width) { this@drawWithContent.drawContent() }
+            })
         }
-        val palette = halves.last()
+        if (mode != "LIGHT") {
+            ThemeMiniature(dark, Modifier.fillMaxSize().drawWithContent {
+                clipRect(left = if (mode == "SYSTEM") size.width / 2f else 0f) { this@drawWithContent.drawContent() }
+            })
+        }
+    }
+}
+
+@Composable
+private fun ThemeMiniature(palette: Map<String, Long>, modifier: Modifier) {
+    Box(modifier.background(Color(palette.getValue("background").toInt()))) {
         val muted = Color(palette.getValue("text_secondary").toInt())
         val ink = Color(palette.getValue("on_background").toInt())
         val accent = Color(palette.getValue("primary").toInt())

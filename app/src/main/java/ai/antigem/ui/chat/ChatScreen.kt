@@ -103,6 +103,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import ai.antigem.ui.components.ActiveContextSummaryCard
 import ai.antigem.ui.components.AttachmentSelectorBottomSheet
+import ai.antigem.ui.components.AgentToolGroup
+import ai.antigem.ui.components.ArqonTarget
+import ai.antigem.ui.components.toolAgent
 import ai.antigem.ui.components.ChatInputBar
 import ai.antigem.ui.components.ChatTelemetryDialog
 import ai.antigem.ui.components.LiveSummarizingCard
@@ -386,7 +389,10 @@ fun ChatScreen(
     // Y (root px) where the bottom input area starts, including the jump-to-top/bottom button that floats just above
     // it; the floating app switcher keeps above it while the keyboard is open. null while the text box is expanded over
     // the screen: the switcher then stays where the user put it, like on screens without an input box
-    onBottomAreaTopChanged: (Float?) -> Unit = {}
+    onBottomAreaTopChanged: (Float?) -> Unit = {},
+    requestedTool: ArqonTarget? = null,
+    onToolConsumed: () -> Unit = {},
+    onSettingsVisibility: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -655,12 +661,28 @@ fun ChatScreen(
     }
 
     LaunchedEffect(showSettingsDialog) {
+        onSettingsVisibility(showSettingsDialog)
         if (showSettingsDialog) {
             viewModel.loadSecurityAndProjectSettings()
         }
     }
 
     var requestedSettingsSection by remember { mutableStateOf<ai.antigem.ui.settings.SettingsSection?>(null) }
+    val openTool: (ArqonTarget) -> Unit = { target ->
+        keyboardController?.hide()
+        focusManager.clearFocus(force = true)
+        requestedSettingsSection = (target as? ArqonTarget.Settings)?.section
+        claudeSettingsPage = (target as? ArqonTarget.Claude)?.page
+        codexSettingsPage = (target as? ArqonTarget.Codex)?.page
+        openCodexSettings = false
+        showSettingsDialog = true
+    }
+    LaunchedEffect(requestedTool) {
+        if (requestedTool != null) {
+            openTool(requestedTool)
+            onToolConsumed()
+        }
+    }
     // another screen asked to show a settings page (the terminal drawer's gear: Settings → Terminal)
     val screenSettingsRequest by viewModel.requestedSettingsSection.collectAsState()
     LaunchedEffect(screenSettingsRequest) {
@@ -3774,13 +3796,13 @@ fun ChatScreen(
     AnimatedVisibility(
         visible = showSettingsDialog,
         enter = slideInHorizontally(
-            initialOffsetX = { it },
-            animationSpec = tween(320, easing = FastOutSlowInEasing)
-        ) + fadeIn(animationSpec = tween(250)),
+            initialOffsetX = { it / 6 },
+            animationSpec = tween(215, easing = FastOutSlowInEasing)
+        ) + fadeIn(animationSpec = tween(155)),
         exit = slideOutHorizontally(
-            targetOffsetX = { it },
-            animationSpec = tween(280, easing = FastOutLinearInEasing)
-        ) + fadeOut(animationSpec = tween(200)),
+            targetOffsetX = { it / 8 },
+            animationSpec = tween(160, easing = FastOutLinearInEasing)
+        ) + fadeOut(animationSpec = tween(140)),
         modifier = Modifier.fillMaxSize()
     ) {
         SettingsDialog(
@@ -4339,6 +4361,12 @@ fun ChatScreen(
             onTakePhoto = onTakePhotoClick,
             onPickFile = { filePickerLauncher.launch("*/*") },
             onPickFromFiles = { showAttachFromFiles = true },
+            tools = {
+                AgentToolGroup(toolAgent(currentConv?.agent ?: newChatAgent, newChatAgent, enabledAgents)) {
+                    showAttachmentSelector = false
+                    openTool(it)
+                }
+            },
             onDismiss = { showAttachmentSelector = false }
         )
     }
