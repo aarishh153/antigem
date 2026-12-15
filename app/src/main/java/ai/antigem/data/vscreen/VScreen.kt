@@ -523,6 +523,6 @@ object VScreen {
     }
 
     /** Apps of AntiGem itself never go onto the virtual screen. */
-    fun isOwnPackage(pkg: String?): Boolean = pkg != null && (pkg.startsWith("ai.antigem") || pkg.startsWith("ai.antidev") ||
+    fun isOwnPackage(pkg: String?): Boolean = pkg != null && (pkg.startsWith("open.arqon") || pkg.startsWith("test.arqon") ||
         (::appContext.isInitialized && pkg.startsWith(appContext.packageName)))
 }

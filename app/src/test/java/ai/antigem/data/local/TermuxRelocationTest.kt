@@ -13,6 +13,19 @@ import kotlin.random.Random
  */
 class TermuxRelocationTest {
 
+    @Test
+    fun openArqonPathsAndCommandsUseTheInstalledPackage() {
+        val raw = "/data/data/ai.antigem/files/usr ai.antigem/ai.antigem.app.TermuxService com.termux.termuxam.Am"
+        for (id in listOf("open.arqon", "test.arqon")) {
+            assertEquals("com.termux".length, id.length)
+            assertEquals("/data/data/$id/files/usr $id/$id.app.TermuxService com.termux.termuxam.Am",
+                String(TermuxRelocation.rewrite(raw.toByteArray(), id, releasePaths = true)))
+            assertEquals("ai.antigem.app /data/data/$id/files/home",
+                String(TermuxRelocation.rewrite("ai.antigem.app /data/data/open.arqon/files/home".toByteArray(),
+                    id, pathsOnly = true, releasePaths = true)))
+        }
+    }
+
     private val old = "com.termux".toByteArray()
 
     /** Reference: left to right, non-overlapping, same rules as TermuxRelocation, on the whole array at once. */

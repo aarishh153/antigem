@@ -1,5 +1,6 @@
 package ai.antigem.ui.claude
 
+import ai.antigem.theme.arqonGlass
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -97,10 +98,9 @@ fun ClaudeNavCard(
 @Composable
 fun ClaudeCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = claudeCardColor()),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+        modifier = modifier.fillMaxWidth().arqonGlass(RoundedCornerShape(18.dp)),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) { Column(Modifier.padding(14.dp)) { content() } }
 }
 

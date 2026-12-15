@@ -1,5 +1,6 @@
 package ai.antigem.ui.codex
 
+import ai.antigem.theme.arqonSky
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -148,7 +149,7 @@ fun CodexSettingsScreen(
     }
     if (page == CodexSettingsPage.SKILLS) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxSize().arqonSky().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ai.antigem.ui.settings.AgentSkillsPanel(ai.antigem.domain.model.AgentKind.CODEX, CodexAccent)
@@ -184,7 +185,7 @@ fun CodexSettingsScreen(
     fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().arqonSky().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // ---- CLI (install, update, restart)
@@ -192,23 +193,29 @@ fun CodexSettingsScreen(
             SettingsSection.CODEX_PAGE, L.codex.settings.codexCli, hint = L.codex.settings.restartingEndsRepliesThatAreRunning,
             keywords = "install update restart version", page = "ACCOUNT"
         )) {
-            Text(L.codex.settings.codexCli, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(
-                listOfNotNull(status?.version?.let { L.codex.settings.codexValue(it) }, if (status?.running == true) "running" else if (status?.installed == true) L.codex.settings.startsWhenNeeded else null)
-                    .joinToString(" · ").ifBlank { state.label },
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-            )
-            status?.binary?.let {
-                Spacer(Modifier.height(4.dp))
-                Text(it, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ai.antigem.ui.agents.AgentMark(AgentKind.CODEX, size = 30.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(L.codex.settings.codexCli, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
-            if (state == CodexState.NOT_INSTALLED) {
-                Spacer(Modifier.height(8.dp))
+            if (!jobRunning) {
                 Text(
-                    if (status?.termux_package == true) L.codex.settings.codexIsNotInstalledOnThis
-                    else L.codex.settings.codexIsNotInstalledOnThe,
-                    fontSize = 12.5.sp, lineHeight = 17.sp
+                    listOfNotNull(status?.version?.let { L.codex.settings.codexValue(it) }, if (status?.running == true) "running" else if (status?.installed == true) L.codex.settings.startsWhenNeeded else null)
+                        .joinToString(" · ").ifBlank { state.label },
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
+                status?.binary?.let {
+                    Spacer(Modifier.height(4.dp))
+                    Text(it, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+                }
+                if (state == CodexState.NOT_INSTALLED) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        if (status?.termux_package == true) L.codex.settings.codexIsNotInstalledOnThis
+                        else L.codex.settings.codexIsNotInstalledOnThe,
+                        fontSize = 12.5.sp, lineHeight = 17.sp
+                    )
+                }
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -217,7 +224,7 @@ fun CodexSettingsScreen(
                         onClick = { backend.startCliJob("install") },
                         enabled = !jobRunning,
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = CodexAccent, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
                     ) { Text(if (jobRunning) L.common.installing else L.codex.settings.installCodex) }
                 } else {
                     OutlinedButton(onClick = { backend.startCliJob("update") }, enabled = !jobRunning, shape = RoundedCornerShape(12.dp)) {
@@ -241,7 +248,7 @@ fun CodexSettingsScreen(
                 }
                 if (jobRunning || restarting) {
                     Spacer(Modifier.width(10.dp))
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = CodexAccent)
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                 }
             }
             job?.let { j ->
@@ -249,13 +256,17 @@ fun CodexSettingsScreen(
                 Text(
                     (when (j.kind) { "update" -> L.common.update; "uninstall" -> L.common.uninstall; else -> L.common.install }) + ": " + when {
                         j.running -> "running…"
+                        j.exit_code == null -> "connection lost"
                         j.exit_code == 0 -> "done"
                         else -> "failed"
                     },
                     fontSize = 12.sp,
                     color = if (!j.running && j.exit_code != 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
-                Text(
+                if (!j.running && j.exit_code == null) {
+                    OutlinedButton(onClick = { backend.refreshCliJob() }) { Text("Reconnect") }
+                }
+                if (j.log.isNotBlank()) Text(
                     j.log.trim().lines().takeLast(14).joinToString("\n"),
                     fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, lineHeight = 14.sp,
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(8.dp))
@@ -266,7 +277,7 @@ fun CodexSettingsScreen(
                 L.codex.settings.restartingEndsRepliesThatAreRunning,
                 fontSize = 11.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), modifier = Modifier.padding(top = 8.dp)
             )
-            status?.error?.takeIf { state != CodexState.READY }?.let {
+            status?.error?.takeIf { !jobRunning && state != CodexState.READY && state != CodexState.NOT_INSTALLED }?.let {
                 Spacer(Modifier.height(6.dp))
                 Text(it, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.error, maxLines = 5, overflow = TextOverflow.Ellipsis)
             }

@@ -497,50 +497,65 @@ class CodexChatBackend(
 
     suspend fun uninstallInfo(): Result<ai.antigem.ui.agents.AgentUninstallInfo> = client.uninstallInfo()
 
-    /** Installs ("install"), updates ("update"), or uninstalls ("uninstall") Codex on the server and follows the job's log. */
-    fun startCliJob(action: String, deleteData: Boolean = false) {
-        backendScope.launch {
-            client.startCliJob(action, deleteData)
-                .onSuccess { job ->
-                    _cliJob.value = job
-                    while (isActive) {
-                        delay(1_500)
-                        val j = client.cliJob().getOrNull() ?: continue
-                        _cliJob.value = j
-                        if (!j.running) {
-                            val ok = j.exit_code == 0
-                            _toasts.tryEmit(
-                                if (!ok) "Codex $action failed"
-                                else when (action) {
-                                    "install" -> "Codex installed"
-                                    "uninstall" -> "Codex uninstalled"
-                                    else -> "Codex is up to date"
-                                }
-                            )
-                            refreshStatus()
-                            if (ok) {
-                                if (action == "uninstall") {
-                                    if (deleteData) {
-                                        lastServerList = emptyList()
-                                        _conversations.value = emptyList()
-                                        _providers.value = emptyList()
-                                    }
-                                } else {
-                                    refreshModels()
-                                    refreshThreads()
-                                }
-                            }
-                            break
-                        }
-                    }
-                }
-                .onFailure { _toasts.tryEmit("Could not start the $action: ${it.message}") }
-        }
-    }
+    private var cliWatcher: Job? = null
 
-    /** Picks up a job that is still running (the settings page was reopened). */
-    fun refreshCliJob() {
-        backendScope.launch { client.cliJob().getOrNull()?.let { _cliJob.value = it } }
+    fun startCliJob(action: String, deleteData: Boolean = false) = followCliJob(action, deleteData)
+
+    /** Reattach to the bridge job even if Settings was closed or this process restarted. */
+    fun refreshCliJob() = followCliJob(null, false)
+
+    @Synchronized
+    private fun followCliJob(action: String?, deleteData: Boolean) {
+        if (cliWatcher?.isActive == true) {
+            if (action == null || _cliJob.value?.running == true) return
+            cliWatcher?.cancel()
+        }
+        if (action != null) _cliJob.value = CodexCliJob(kind = action, running = true)
+        cliWatcher = backendScope.launch {
+            val initial = if (action == null) client.cliJob().getOrNull() else {
+                client.startCliJob(action, deleteData).getOrElse { error ->
+                    _toasts.tryEmit("Could not start the $action: ${error.message}")
+                    // A lost response does not imply that the server failed to start it.
+                    client.cliJob().getOrNull()?.takeIf { it.running }
+                }
+            }
+            if (!isActive) return@launch
+            _cliJob.value = initial
+            var job = initial ?: return@launch
+            if (action == null && !job.running) return@launch
+            var missed = 0
+            while (isActive && job.running) {
+                delay(1_500)
+                val next = client.cliJob().getOrNull()
+                if (!isActive) return@launch
+                if (next == null) {
+                    if (++missed < 6) continue
+                    _cliJob.value = job.copy(running = false, exit_code = null,
+                        log = job.log + "\nLost contact with the bridge. Reconnect to check the current state.")
+                    return@launch
+                }
+                missed = 0
+                job = next
+                _cliJob.value = job
+            }
+            if (!isActive) return@launch
+            val ok = job.exit_code == 0
+            _toasts.tryEmit(when {
+                !ok -> "Codex ${job.kind} failed"
+                job.kind == "install" -> "Codex installed"
+                job.kind == "uninstall" -> "Codex uninstalled"
+                else -> "Codex is up to date"
+            })
+            refreshStatus()
+            if (ok && job.kind != "uninstall") {
+                refreshModels()
+                refreshThreads()
+            } else if (ok && deleteData) {
+                lastServerList = emptyList()
+                _conversations.value = emptyList()
+                _providers.value = emptyList()
+            }
+        }
     }
 
     fun restartServer(onDone: (String?) -> Unit = {}) {

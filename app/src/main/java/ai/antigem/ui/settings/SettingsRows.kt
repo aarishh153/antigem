@@ -93,7 +93,7 @@ fun SettingsRowGroup(items: List<SettingsRowItem>, cardBg: Color) {
             SettingsRow(item)
             if (i < items.lastIndex) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = 60.dp),
+                    modifier = Modifier.padding(start = 64.dp),
                     thickness = 0.6.dp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
                 )
@@ -114,15 +114,18 @@ private fun SettingsRow(item: SettingsRowItem) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(item.tint.copy(alpha = 0.14f)),
+            Modifier.size(36.dp).clip(RoundedCornerShape(12.dp))
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(item.tint.copy(alpha = 0.20f), item.tint.copy(alpha = 0.06f))))
+                .border(1.dp, item.tint.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            item.icon(Modifier.size(19.dp))
+            item.icon(Modifier.size(21.dp))
         }
         Spacer(Modifier.width(14.dp))
         Text(
             item.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = onSurface,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            maxLines = 2, lineHeight = 19.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
         )
         if (!item.value.isNullOrBlank()) {
             Spacer(Modifier.width(8.dp))
@@ -132,7 +135,7 @@ private fun SettingsRow(item: SettingsRowItem) {
             }
             Text(
                 item.value, fontSize = 12.5.sp, color = onSurface.copy(alpha = 0.55f),
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp)
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 124.dp)
             )
         }
         Icon(

@@ -1,6 +1,6 @@
 package ai.antigem.ui.agents
 
-import androidx.compose.foundation.BorderStroke
+import ai.antigem.theme.arqonGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -166,9 +166,8 @@ fun AccountsButton(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
-        modifier = modifier
+        color = Color.Transparent,
+        modifier = modifier.arqonGlass(RoundedCornerShape(20.dp))
     ) {
         Row(Modifier.padding(start = 5.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy((-7).dp)) {
@@ -229,17 +228,19 @@ fun AccountsDialog(
     val agyVersion = agyCli?.takeIf { it.installed }?.version?.let { v ->
         Regex("\\d+(\\.\\d+)+\\S*").find(v)?.value ?: v.takeIf { it.isNotBlank() }
     }
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        val shape = RoundedCornerShape(26.dp)
         Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-            modifier = Modifier.fillMaxWidth()
+            shape = shape,
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 480.dp).fillMaxWidth().arqonGlass(shape, raised = true)
         ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    ai.antigem.ui.components.AppIconImage(null, Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)))
+                    Spacer(Modifier.width(10.dp))
                     Text(L.agents.accountsUi.accounts, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismiss, modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(30.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(48.dp)) {
                         Icon(Icons.Outlined.Close, L.common.close, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     }
                 }
@@ -412,12 +413,11 @@ private fun AccountSection(
     facts: List<String>,
     actions: @Composable () -> Unit
 ) {
-    val accent = entry.agent.accent()
+    val shape = RoundedCornerShape(18.dp)
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = accent.copy(alpha = 0.05f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
-        modifier = Modifier.fillMaxWidth()
+        shape = shape,
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().arqonGlass(shape)
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -426,30 +426,24 @@ private fun AccountSection(
                 Column(Modifier.weight(1f)) {
                     Text(title, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     subtitle?.let {
-                        Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        androidx.compose.foundation.text.selection.SelectionContainer {
+                            Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
-                Spacer(Modifier.width(8.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatusChip(entry)
-            }
-            if (facts.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    facts.forEach { fact ->
-                        Text(
-                            fact,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
+                facts.forEach { fact ->
+                    Text(fact, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { actions() }
         }
     }
@@ -489,7 +483,9 @@ private fun SectionButton(
         }
         return
     }
-    TextButton(onClick = onClick, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+    TextButton(onClick = onClick, shape = RoundedCornerShape(12.dp),
+        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(containerColor = color.copy(alpha = 0.08f)),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
         icon?.let {
             Icon(it, null, tint = color, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(5.dp))

@@ -1,5 +1,6 @@
 package ai.antigem.ui.settings
 
+import ai.antigem.theme.arqonGlass
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -251,7 +252,8 @@ private fun VersionCard(
     else cardBorder
     val chevron by animateFloatAsState(if (expanded) 180f else 0f, tween(220), label = "chevron")
 
-    Surface(modifier = modifier, shape = RoundedCornerShape(16.dp), color = cardBg, border = border) {
+    Surface(modifier = modifier.arqonGlass(RoundedCornerShape(18.dp)), shape = RoundedCornerShape(18.dp),
+        color = Color.Transparent, border = if (version.isLatest) border else null) {
         Column(Modifier.clickable(onClick = onToggle).padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("v${version.versionName}", fontSize = 16.5.sp, fontWeight = FontWeight.Bold)
@@ -361,24 +363,23 @@ private fun OriginMarker(firstDate: String?, railColor: Color) {
 
 /** The About page's entry to the changelog: this version's first changes and a link to every version. */
 @Composable
-internal fun WhatsNewCard(cardBg: Color, cardBorder: BorderStroke, onClick: () -> Unit) {
+internal fun WhatsNewCard(onClick: () -> Unit) {
     val versions = remember { Changelog.versions }
     val current = remember { versions.firstOrNull { it.isInstalled } ?: versions.firstOrNull() } ?: return
     val primary = MaterialTheme.colorScheme.primary
+    val shape = RoundedCornerShape(22.dp)
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = cardBg,
-        border = BorderStroke(1.dp, Brush.linearGradient(listOf(primary.copy(alpha = 0.55f), AppColors.accentAlt.copy(alpha = 0.35f)))),
-        modifier = Modifier.fillMaxWidth()
+        shape = shape,
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().arqonGlass(shape)
     ) {
         Column(Modifier.clickable(onClick = onClick).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
-                        .background(Brush.linearGradient(listOf(primary, AppColors.accentAlt))),
+                    Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(primary.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.NewReleases, null, tint = Color.White, modifier = Modifier.size(19.dp))
+                    Icon(Icons.Outlined.NewReleases, null, tint = primary, modifier = Modifier.size(21.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

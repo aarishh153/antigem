@@ -72,9 +72,12 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         private const val NOTIFICATION_ID = 1337
         private val foreground = MutableStateFlow<AntiGemService?>(null)
 
-        const val ACTION_WAKE_LOCK = "ai.antigem.service_wake_lock"
-        const val ACTION_WAKE_UNLOCK = "ai.antigem.service_wake_unlock"
-        const val ACTION_STOP_SERVICE = "ai.antigem.service_stop"
+        private fun serviceIntent(context: Context) =
+            Intent().setClassName(context, "${context.packageName}.app.TermuxService")
+
+        val ACTION_WAKE_LOCK = "${ai.antigem.BuildConfig.APPLICATION_ID}.service_wake_lock"
+        val ACTION_WAKE_UNLOCK = "${ai.antigem.BuildConfig.APPLICATION_ID}.service_wake_unlock"
+        val ACTION_STOP_SERVICE = "${ai.antigem.BuildConfig.APPLICATION_ID}.service_stop"
 
         internal fun startForChatScreen(context: Context) {
             if (!PermissionUtils.hasNotificationPermission(context)) return
@@ -89,7 +92,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
          * the main thread) and Android ends the app.
          */
         fun start(context: Context, fromForeground: Boolean = false) {
-            val intent = Intent(context, ai.antigem.app.TermuxService::class.java)
+            val intent = serviceIntent(context)
             if (!fromForeground) {
                 startInBackground(context, intent)
                 return
@@ -117,7 +120,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
 
         fun stop(context: Context) {
             BackgroundRecovery.onUserExit(context)
-            val intent = Intent(context, ai.antigem.app.TermuxService::class.java).setAction(ACTION_STOP_SERVICE)
+            val intent = serviceIntent(context).setAction(ACTION_STOP_SERVICE)
             context.startService(intent)
         }
 
@@ -311,7 +314,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
         )
 
         // Exit action
-        val exitIntent = Intent(this, ai.antigem.app.TermuxService::class.java).setAction(ACTION_STOP_SERVICE)
+        val exitIntent = serviceIntent(this).setAction(ACTION_STOP_SERVICE)
         val exitPendingIntent = PendingIntent.getService(
             this, 1, exitIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -319,7 +322,7 @@ open class AntiGemService : Service(), LifecycleOwner, ViewModelStoreOwner, Save
 
         // WakeLock toggle action
         val wakeAction = if (wakeLockHeld) ACTION_WAKE_UNLOCK else ACTION_WAKE_LOCK
-        val toggleWakeLockIntent = Intent(this, ai.antigem.app.TermuxService::class.java).setAction(wakeAction)
+        val toggleWakeLockIntent = serviceIntent(this).setAction(wakeAction)
         val wakePendingIntent = PendingIntent.getService(
             this, 2, toggleWakeLockIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

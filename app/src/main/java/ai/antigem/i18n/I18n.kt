@@ -1,5 +1,17 @@
 package ai.antigem.i18n
 
+// Apply to bundled release notes and imported UI templates, before filling in
+// user values. Keep repository URLs and JavaScript API identifiers intact.
+private val legacyBrand = Regex("""(?<![\w./@-])AntiGem(?![\w/-]|\.\w)""", RegexOption.IGNORE_CASE)
+internal fun arqonDisplayText(text: String): String {
+    if (!text.contains("antigem", ignoreCase = true)) return text
+    return legacyBrand.replace(text, "Open Arqon")
+        .replace("Downloads/AntiGem", "Downloads/Open Arqon")
+        .replace("Download/AntiGem", "Download/Open Arqon")
+        .replace("AntiGem-v", "Open-Arqon-v")
+        .replace("AntiGem-Private-Space-Recovery-Key", "Open-Arqon-Private-Space-Recovery-Key")
+}
+
 /**
  * The lookups behind [L] (generated from assets/i18n/en.json, see GenerateStringsTask in app/build.gradle.kts).
  *
@@ -25,7 +37,7 @@ object I18n {
     @JvmStatic
     fun s(i: Int, en: String): String {
         val t = table ?: return en
-        return t[i] as? String ?: en
+        return (t[i] as? String)?.let(::arqonDisplayText) ?: en
     }
 
     @JvmStatic
@@ -50,7 +62,7 @@ object I18n {
         val text = if (forms == null) english else forms[pluralOf(count)] ?: forms[OTHER] ?: english
         val names = Array(pairs.size / 2 + 1) { if (it == 0) "count" else pairs[it * 2 - 2] as String }
         val values = Array(pairs.size / 2 + 1) { if (it == 0) count else pairs[it * 2 - 1] }
-        return fillAll(text, names, values)
+        return fillAll(arqonDisplayText(text), names, values)
     }
 
     /** {name} → its value; an unknown {name} stays as it is. */

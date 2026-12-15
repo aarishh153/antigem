@@ -1202,7 +1202,7 @@ private fun MainSettingsMenu(
             listOf(
                 row(SettingsSection.LANGUAGE, Icons.Outlined.Translate, c.accentTeal,
                     ai.antigem.i18n.LanguageManager.currentId.let { id -> ai.antigem.i18n.LanguageManager.languages.firstOrNull { it.id == id }?.name ?: if (id == ai.antigem.i18n.LanguageManager.ENGLISH) L.settings.dialog.english else id }),
-                row(SettingsSection.APPEARANCE, Icons.Outlined.Tune, c.accentAlt, appearanceModeLabel),
+                row(SettingsSection.APPEARANCE, Icons.Outlined.Palette, c.accentAlt, appearanceModeLabel),
                 row(SettingsSection.FILE_PICKER, Icons.Outlined.FolderShared, c.warning, if (filePickerOn) L.common.on else L.common.off),
                 stemRow,
                 // where agents run (Termux, Ubuntu chroot or a server), and whether the app reaches it
@@ -1215,7 +1215,7 @@ private fun MainSettingsMenu(
                 pcRow
             ),
             listOfNotNull(
-                row(SettingsSection.AGENTS, Icons.Outlined.SmartToy, MaterialTheme.colorScheme.primary, when {
+                row(SettingsSection.AGENTS, Icons.Outlined.AutoAwesome, MaterialTheme.colorScheme.primary, when {
                     enabledAgents.size == ai.antigem.domain.model.AgentKind.entries.size -> L.settings.dialog.allAgents
                     enabledAgents.size == 2 -> ai.antigem.domain.model.AgentKind.entries.filter { it in enabledAgents }
                         .joinToString(" + ") {
@@ -1266,7 +1266,11 @@ private fun MainSettingsMenu(
             listOfNotNull(
                 row(SettingsSection.UPDATES, Icons.Outlined.SystemUpdateAlt, c.info),
                 row(SettingsSection.TROUBLESHOOT, Icons.Outlined.HealthAndSafety, c.warning),
-                row(SettingsSection.ABOUT, Icons.Outlined.Info, c.accentAlt, "v${BuildConfig.VERSION_NAME}"),
+                SettingsRowItem({ modifier ->
+                    ai.antigem.ui.components.AppIconImage(null, modifier.clip(RoundedCornerShape(6.dp)))
+                }, MaterialTheme.colorScheme.primary, SettingsSection.ABOUT.title, "v${BuildConfig.VERSION_NAME}") {
+                    onNavigate(SettingsSection.ABOUT)
+                },
                 // unlocked in About (the version, 7 taps); Diagnostics & Performance is in it
                 if (ai.antigem.data.debug.DeveloperOptions.enabled) row(SettingsSection.DEVELOPER, Icons.Outlined.DeveloperMode, c.accentIndigo,
                     if (isFloatingDiagnosticsEnabled) L.settings.dialog.hudOn else null, if (isFloatingDiagnosticsEnabled) QuotaGreen else null) else null
@@ -10170,7 +10174,7 @@ private fun AboutSubScreen(
     var vaultOpen by remember { mutableStateOf(false) }
     val iconSpin = remember { androidx.compose.animation.core.Animatable(0f) }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().arqonSky()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -10254,16 +10258,15 @@ private fun AboutSubScreen(
         }
 
         // What's new: this version's changes, opens the full timeline
-        WhatsNewCard(cardBg = cardBg, cardBorder = cardBorder, onClick = onOpenChangelog)
+        WhatsNewCard(onClick = onOpenChangelog)
 
         // 2. Package & Environment Details
         Card(
             modifier = Modifier.searchableSetting(
                 SettingsSection.ABOUT, L.settings.dialog.buildPackageInformation, keywords = "version application id architecture variant"
-            ).fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            border = cardBorder
+            ).fillMaxWidth().arqonGlass(brandShape),
+            shape = brandShape,
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -10343,7 +10346,7 @@ private fun AboutSubScreen(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
 
-                // which APK this is: normal (AntiGem-v….apk), chroot (-chroot.apk) or x86_64 (-x86_64.apk, has the chroot)
+                // which APK this is: normal (Open-Arqon-v….apk), chroot (-chroot.apk) or x86_64 (-x86_64.apk, has the chroot)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -10395,10 +10398,9 @@ private fun AboutSubScreen(
             modifier = Modifier.searchableSetting(
                 SettingsSection.ABOUT, L.settings.dialog.softwareUpdates, hint = L.settings.dialog.checksGithubReleasesForNewVersions,
                 keywords = "check new version upgrade"
-            ).fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            border = cardBorder
+            ).fillMaxWidth().arqonGlass(brandShape),
+            shape = brandShape,
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -10518,10 +10520,9 @@ private fun AboutSubScreen(
             modifier = Modifier.searchableSetting(
                 SettingsSection.ABOUT, L.settings.dialog.agyIdeBridgeBinary, hint = L.settings.dialog.exportTheCompiledAgyIdeBridge,
                 keywords = "export downloads save file"
-            ).fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            border = cardBorder
+            ).fillMaxWidth().arqonGlass(brandShape),
+            shape = brandShape,
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -10669,10 +10670,9 @@ private fun AboutSubScreen(
         Card(
             modifier = Modifier.searchableSetting(
                 SettingsSection.ABOUT, L.settings.dialog.resourcesRepository, keywords = "discord github community links help"
-            ).fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            border = cardBorder
+            ).fillMaxWidth().arqonGlass(brandShape),
+            shape = brandShape,
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -10736,7 +10736,7 @@ private fun AboutSubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/antigem/antigem"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/aarishh153/antigem"))
                             context.startActivity(intent)
                         }
                 ) {
@@ -10763,7 +10763,7 @@ private fun AboutSubScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "github.com/antigem/antigem",
+                                    text = "Open Arqon · GitHub",
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -10784,7 +10784,7 @@ private fun AboutSubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/antigem/antigem/releases"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/aarishh153/antigem/releases"))
                             context.startActivity(intent)
                         }
                 ) {

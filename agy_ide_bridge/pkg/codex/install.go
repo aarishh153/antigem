@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"gemini-server/pkg/cliutil"
+	"gemini-server/pkg/procgroup"
 )
 
 // Installing Codex from the app:
@@ -69,7 +70,7 @@ func (j *installJob) snapshot() map[string]interface{} {
 
 func (m *Manager) install(ctx context.Context, j *installJob, update bool) error {
 	if m.termuxNative() {
-		if err := m.installTermuxPackage(ctx, j); err != nil {
+		if err := m.installNativeCodex(ctx, j, m.termuxPrefix(), update); err != nil {
 			return err
 		}
 		m.afterInstall(j)
@@ -202,6 +203,15 @@ func (m *Manager) runLogged(ctx context.Context, j *installJob, bin string, args
 func (m *Manager) runLoggedEnv(ctx context.Context, j *installJob, env []string, bin string, args ...string) error {
 	j.logf("$ %s %s", filepath.Base(bin), strings.Join(args, " "))
 	cmd := m.command(ctx, bin, args...)
+	// apt's HTTPS helpers inherit the log pipe. A stalled helper must not keep
+	// the scanner (and the entire job) alive after its parent is cancelled.
+	if filepath.Base(bin) == "apt-get" {
+		procgroup.Setup(cmd)
+		cmd.Cancel = func() error {
+			procgroup.Terminate(cmd.Process.Pid, true)
+			return nil
+		}
+	}
 	cmd.Env = append(cmd.Env, "DEBIAN_FRONTEND=noninteractive")
 	cmd.Env = append(cmd.Env, env...)
 	out, err := cmd.StdoutPipe()
@@ -217,22 +227,13 @@ func (m *Manager) runLoggedEnv(ctx context.Context, j *installJob, env []string,
 	for sc.Scan() {
 		j.logf("%s", sc.Text())
 	}
+	if sc.Err() != nil {
+		out.Close()
+	}
 	if err := cmd.Wait(); err != nil {
 		return fmt.Errorf("%s failed: %w", filepath.Base(bin), err)
 	}
-	return nil
-}
-
-func (m *Manager) installTermuxPackage(ctx context.Context, j *installJob) error {
-	bin := filepath.Join(m.termuxPrefix(), "bin", "pkg")
-	if _, err := os.Stat(bin); err != nil {
-		bin = filepath.Join(m.termuxPrefix(), "bin", "apt-get")
-		if err := m.runLogged(ctx, j, bin, "update"); err != nil {
-			return err
-		}
-	}
-	// installing an installed package upgrades it to the newest version
-	return m.runLogged(ctx, j, bin, "install", "-y", "codex")
+	return sc.Err()
 }
 
 // afterInstall forgets the cached version and restarts a running app-server on its next use.

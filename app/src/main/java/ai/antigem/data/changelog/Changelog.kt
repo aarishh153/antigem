@@ -1,6 +1,7 @@
 package ai.antigem.data.changelog
 
 import ai.antigem.BuildConfig
+import ai.antigem.i18n.arqonDisplayText
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -60,7 +61,7 @@ object Changelog {
         val newest = entries.maxOfOrNull { it.versionCode }
         return entries.sortedByDescending { it.versionCode }.map { e ->
             val parsed = e.date?.let { runCatching { iso.parse(it) }.getOrNull() }
-            val lines = e.changes.map { ChangeLine(it.capitalizeFirst(), kindOf(it)) }
+            val lines = e.changes.map { ChangeLine(arqonDisplayText(it).capitalizeFirst(), kindOf(it)) }
             ChangelogVersion(
                 versionCode = e.versionCode,
                 versionName = e.versionName,
