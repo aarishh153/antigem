@@ -1,5 +1,6 @@
 package ai.antigem.ui.settings
 
+import ai.antigem.theme.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -69,7 +70,7 @@ fun SettingsRowList(
 ) {
     // iOS-style bounce, also when the page is short and cannot scroll
     Column(
-        modifier.fillMaxSize()
+        modifier.fillMaxSize().arqonSky()
             .bouncyVerticalScroll(scrollState)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -86,9 +87,7 @@ fun SettingsRowGroup(items: List<SettingsRowItem>, cardBg: Color) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(cardBg)
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)), shape)
+            .arqonGlass(shape)
     ) {
         items.forEachIndexed { i, item ->
             SettingsRow(item)

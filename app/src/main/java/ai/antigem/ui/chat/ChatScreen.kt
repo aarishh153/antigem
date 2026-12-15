@@ -2408,8 +2408,8 @@ fun ChatScreen(
                                 Box(
                                     modifier = Modifier
                                         .a11yMinTouchTarget(LocalTalkBackOn.current)
-                                        .size(34.dp)
-                                        .clip(CircleShape)
+                                        .size(36.dp)
+                                        .arqonGlass(RoundedCornerShape(13.dp))
                                         .clickable(enabled = id != "more" || headerMenuConv != null, role = Role.Button) {
                                             when (id) {
                                                 "more" -> chatMenuOpen = true
@@ -2568,6 +2568,7 @@ fun ChatScreen(
                         // scroll position is still there when the box shrinks back
                         .then(if (inputExpanded) Modifier.height(0.dp) else Modifier.weight(1f))
                         .fillMaxWidth()
+                        .arqonSky()
                         .onGloballyPositioned { coords ->
                             // This box ends where the input area starts; the jump button sits 12dp + 38dp above that.
                             // Y only: the chat is hidden by moving it sideways, which doesn't change it.
@@ -2605,7 +2606,7 @@ fun ChatScreen(
                                     .fillMaxWidth()
                                     .verticalScroll(emptyScrollState)
                                     .heightIn(min = minHeight)
-                                    .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
+                                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = ai.antigem.ui.components.CenteredAbovePinnedLast
                             ) {
@@ -2808,21 +2809,9 @@ fun ChatScreen(
                                         }
                                     }
                                     else -> {
-                                        Text(
-                                            text = L.chat.screen.howCanIHelpYouToday,
-                                            fontSize = 22.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            textAlign = TextAlign.Center,
-                                            modifier = Modifier.semantics { heading() }
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = L.chat.screen.askAQuestionBrainstormIdeasOr,
-                                            fontSize = 14.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                                            textAlign = TextAlign.Center
-                                        )
+                                        ArqonTitle(L.chat.screen.howCanIHelpYouToday, size = 32)
+                                        Spacer(Modifier.height(14.dp))
+                                        Eclipse()
                                     }
                                 }
 

@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import ai.antigem.ui.components.ArqonDock
+import ai.antigem.ui.components.dockHeight
+import ai.antigem.ui.components.showArqonDock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
@@ -537,300 +542,306 @@ class MainActivity : ComponentActivity() {
                             ai.antigem.ui.components.LocalCoveredForTalkBack provides (showPageOverview && talkBackOn)
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
-                                // Persistent Chat Screen (Never destroyed on toggle)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            val isVisible = currentViewMode == AppViewMode.CHAT
-                                            alpha = if (isVisible) 1f else 0f
-                                            translationX = if (isVisible) 0f else -20000f
-                                        }
-                                        // its drawing, for its picture in the page overview (without the floating pills over it)
-                                        .pageSnapshotSource(AppViewMode.CHAT, pageOverviewInUse)
-                                        // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
-                                        .hiddenWhileOffscreen(currentViewMode == AppViewMode.CHAT && !showPageOverview)
-                                ) {
-                                    ChatScreen(
-                                        viewModel = chatViewModel,
-                                        onNavigateToIde = {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.IDE
-                                        },
-                                        onNavigateToTerminal = {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.TERMINAL
-                                        },
-                                        onNavigateToBrowser = {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.BROWSER
-                                        },
-                                        onNavigateToNotes = {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.NOTES
-                                        },
-                                        onNavigateToFiles = {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.FILES
-                                        },
-                                        onBottomAreaTopChanged = { chatBottomAreaTop.value = it }
-                                    )
-                                }
-
-                                // Persistent IDE Screen (Retains open tabs, daemon connection & state)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            val isVisible = currentViewMode == AppViewMode.IDE
-                                            alpha = if (isVisible) 1f else 0f
-                                            translationX = if (isVisible) 0f else 20000f
-                                        }
-                                        // its drawing, for its picture in the page overview (without the floating pills over it)
-                                        .pageSnapshotSource(AppViewMode.IDE, pageOverviewInUse)
-                                        // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
-                                        .hiddenWhileOffscreen(currentViewMode == AppViewMode.IDE && !showPageOverview)
-                                ) {
-                                    IdeScreen(
-                                        viewModel = chatViewModel,
-                                        isVisible = currentViewMode == AppViewMode.IDE,
-                                        onNavigateToChat = {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.CHAT
-                                        },
-                                        onExecuteRunCommand = { cmd ->
-                                            // Connect with terminal / chat execution
-                                        },
-                                        onNavigateToTerminal = {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.TERMINAL
-                                        },
-                                        onNavigateToBrowser = {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.BROWSER
-                                        }
-                                    )
-                                }
-
-                                // Persistent Terminal Screen (Retains terminal tmux sessions & state)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            val isVisible = currentViewMode == AppViewMode.TERMINAL
-                                            alpha = if (isVisible) 1f else 0f
-                                            translationX = if (isVisible) 0f else 20000f
-                                        }
-                                        // its drawing, for its picture in the page overview (without the floating pills over it)
-                                        .pageSnapshotSource(AppViewMode.TERMINAL, pageOverviewInUse)
-                                        // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
-                                        .hiddenWhileOffscreen(currentViewMode == AppViewMode.TERMINAL && !showPageOverview)
-                                ) {
-                                    if (currentViewMode == AppViewMode.TERMINAL || (hasEverOpenedTerminal && terminalSessions.isNotEmpty())) {
-                                        ai.antigem.ui.components.LocalTerminalContent(
-                                            onClose = {
-                                                currentViewMode =
-                                                    if (previousViewMode == AppViewMode.TERMINAL) AppViewMode.CHAT else previousViewMode
-                                            },
-                                            isVisible = currentViewMode == AppViewMode.TERMINAL,
-                                            // the drawer's gear: Settings lives on the chat screen
-                                            onOpenSettings = {
-                                                previousViewMode = currentViewMode
-                                                currentViewMode = AppViewMode.CHAT
-                                                chatViewModel.requestSettingsSection("TERMINAL")
+                                // Keep the same composition for the editor, shell and chat as the IME comes and goes.
+                                val dockVisible = showArqonDock() && currentViewMode != AppViewMode.PRIVATE_SPACE
+                                val contentArea = if (dockVisible) Modifier.navigationBarsPadding().padding(bottom = dockHeight) else Modifier
+                                Box(Modifier.fillMaxSize().then(contentArea)) {
+                                    // Persistent Chat Screen (Never destroyed on toggle)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                val isVisible = currentViewMode == AppViewMode.CHAT
+                                                alpha = if (isVisible) 1f else 0f
+                                                translationX = if (isVisible) 0f else -20000f
                                             }
-                                        )
-                                    }
-                                }
-
-                                // Persistent Web Preview Browser Screen (Retains open tabs, WebViews, state & navigation)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            val isVisible = currentViewMode == AppViewMode.BROWSER
-                                            alpha = if (isVisible) 1f else 0f
-                                            translationX = if (isVisible) 0f else 20000f
-                                        }
-                                        // its drawing, for its picture in the page overview (without the floating pills over it)
-                                        .pageSnapshotSource(AppViewMode.BROWSER, pageOverviewInUse)
-                                        // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
-                                        .hiddenWhileOffscreen(currentViewMode == AppViewMode.BROWSER && !showPageOverview)
-                                ) {
-                                    BrowserScreen(
-                                        isVisible = currentViewMode == AppViewMode.BROWSER,
-                                        onClose = {
-                                            currentViewMode =
-                                                if (previousViewMode == AppViewMode.BROWSER) AppViewMode.CHAT else previousViewMode
-                                        }
-                                    )
-                                }
-
-                                // Persistent Notes Screen (Notes & to-do lists; open note and scroll survive switching away)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            val isVisible = currentViewMode == AppViewMode.NOTES
-                                            alpha = if (isVisible) 1f else 0f
-                                            translationX = if (isVisible) 0f else 20000f
-                                        }
-                                        // its drawing, for its picture in the page overview (without the floating pills over it)
-                                        .pageSnapshotSource(AppViewMode.NOTES, pageOverviewInUse)
-                                        // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
-                                        .hiddenWhileOffscreen(currentViewMode == AppViewMode.NOTES && !showPageOverview)
-                                ) {
-                                    ai.antigem.ui.notes.NotesScreen(
-                                        isVisible = currentViewMode == AppViewMode.NOTES,
-                                        onClose = {
-                                            currentViewMode =
-                                                if (previousViewMode == AppViewMode.NOTES) AppViewMode.CHAT else previousViewMode
-                                        }
-                                    )
-                                }
-
-                                // Persistent Files Screen (file explorer: folder, history and clipboard survive switching away)
-                                var hasEverOpenedFiles by remember { mutableStateOf(false) }
-                                if (currentViewMode == AppViewMode.FILES) hasEverOpenedFiles = true
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            val isVisible = currentViewMode == AppViewMode.FILES
-                                            alpha = if (isVisible) 1f else 0f
-                                            translationX = if (isVisible) 0f else 20000f
-                                        }
-                                        // its drawing, for its picture in the page overview (without the floating pills over it)
-                                        .pageSnapshotSource(AppViewMode.FILES, pageOverviewInUse)
-                                        // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
-                                        .hiddenWhileOffscreen(currentViewMode == AppViewMode.FILES && !showPageOverview)
-                                ) {
-                                    if (hasEverOpenedFiles) {
-                                        ai.antigem.ui.files.FileExplorer(
-                                            stateKey = "screen",
-                                            // server / PC: a "This phone" tab too, to copy and move files between them
-                                            allowPhoneTab = true,
-                                            isVisible = currentViewMode == AppViewMode.FILES,
-                                            onClose = {
-                                                currentViewMode =
-                                                    if (previousViewMode == AppViewMode.FILES) AppViewMode.CHAT else previousViewMode
-                                            },
-                                            onOpenedInIde = {
+                                            // its drawing, for its picture in the page overview (without the floating pills over it)
+                                            .pageSnapshotSource(AppViewMode.CHAT, pageOverviewInUse)
+                                            // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
+                                            .hiddenWhileOffscreen(currentViewMode == AppViewMode.CHAT && !showPageOverview)
+                                    ) {
+                                        ChatScreen(
+                                            viewModel = chatViewModel,
+                                            onNavigateToIde = {
                                                 previousViewMode = currentViewMode
                                                 currentViewMode = AppViewMode.IDE
                                             },
-                                            onOpenFolderInIde = { folder ->
-                                                ai.antigem.data.files.IdeFileLauncher.openFolderAsProject(folder)
-                                                chatViewModel.onProjectChanged(folder)
+                                            onNavigateToTerminal = {
                                                 previousViewMode = currentViewMode
-                                                currentViewMode = AppViewMode.IDE
+                                                currentViewMode = AppViewMode.TERMINAL
                                             },
-                                            onProjectCreated = { proj ->
-                                                ai.antigem.data.daemon.IdeDaemonManager.setActiveProject(proj)
-                                                chatViewModel.onProjectChanged(proj.path)
+                                            onNavigateToBrowser = {
                                                 previousViewMode = currentViewMode
-                                                currentViewMode = AppViewMode.IDE
-                                            }
+                                                currentViewMode = AppViewMode.BROWSER
+                                            },
+                                            onNavigateToNotes = {
+                                                previousViewMode = currentViewMode
+                                                currentViewMode = AppViewMode.NOTES
+                                            },
+                                            onNavigateToFiles = {
+                                                previousViewMode = currentViewMode
+                                                currentViewMode = AppViewMode.FILES
+                                            },
+                                            onBottomAreaTopChanged = { chatBottomAreaTop.value = it }
                                         )
                                     }
-                                }
 
-                                // Persistent Run Screen (a folder's commands and their live output; runs keep going on other screens)
-                                var hasEverOpenedRun by remember { mutableStateOf(false) }
-                                if (currentViewMode == AppViewMode.RUN) hasEverOpenedRun = true
-                                LaunchedEffect(currentViewMode) {
-                                    ai.antigem.data.run.RunPanel.setVisible(currentViewMode == AppViewMode.RUN)
-                                }
-                                // the chat header's Run icon, the IDE's "Open Run panel" and the bubble ask for it
-                                LaunchedEffect(Unit) {
-                                    ai.antigem.data.run.RunPanel.openRequests.collect {
-                                        if (currentViewMode != AppViewMode.RUN) {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.RUN
-                                        }
-                                    }
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            val isVisible = currentViewMode == AppViewMode.RUN
-                                            alpha = if (isVisible) 1f else 0f
-                                            translationX = if (isVisible) 0f else 20000f
-                                        }
-                                        // its drawing, for its picture in the page overview (without the floating pills over it)
-                                        .pageSnapshotSource(AppViewMode.RUN, pageOverviewInUse)
-                                        // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
-                                        .hiddenWhileOffscreen(currentViewMode == AppViewMode.RUN && !showPageOverview)
-                                ) {
-                                    if (hasEverOpenedRun) {
-                                        ai.antigem.ui.run.RunScreen(
-                                            isVisible = currentViewMode == AppViewMode.RUN,
-                                            onClose = {
-                                                currentViewMode =
-                                                    if (previousViewMode == AppViewMode.RUN) AppViewMode.CHAT else previousViewMode
-                                            },
-                                            onSendToChat = {
+                                    // Persistent IDE Screen (Retains open tabs, daemon connection & state)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                val isVisible = currentViewMode == AppViewMode.IDE
+                                                alpha = if (isVisible) 1f else 0f
+                                                translationX = if (isVisible) 0f else 20000f
+                                            }
+                                            // its drawing, for its picture in the page overview (without the floating pills over it)
+                                            .pageSnapshotSource(AppViewMode.IDE, pageOverviewInUse)
+                                            // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
+                                            .hiddenWhileOffscreen(currentViewMode == AppViewMode.IDE && !showPageOverview)
+                                    ) {
+                                        IdeScreen(
+                                            viewModel = chatViewModel,
+                                            isVisible = currentViewMode == AppViewMode.IDE,
+                                            onNavigateToChat = {
                                                 previousViewMode = currentViewMode
                                                 currentViewMode = AppViewMode.CHAT
-                                            }
-                                        )
-                                    }
-                                }
-
-                                // Teams (docs/teams): composed once opened, then kept; a member strip can ask for it
-                                var hasEverOpenedTeams by remember { mutableStateOf(false) }
-                                if (currentViewMode == AppViewMode.TEAMS) hasEverOpenedTeams = true
-                                val teamsWanted by ai.antigem.ui.teams.TeamsNav.pageWanted.collectAsState()
-                                LaunchedEffect(teamsWanted) {
-                                    if (teamsWanted) {
-                                        if (currentViewMode != AppViewMode.TEAMS) {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.TEAMS
-                                        }
-                                        ai.antigem.ui.teams.TeamsNav.pageShown()
-                                    }
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            val isVisible = currentViewMode == AppViewMode.TEAMS
-                                            alpha = if (isVisible) 1f else 0f
-                                            translationX = if (isVisible) 0f else 20000f
-                                        }
-                                        .pageSnapshotSource(AppViewMode.TEAMS, pageOverviewInUse)
-                                        .hiddenWhileOffscreen(currentViewMode == AppViewMode.TEAMS && !showPageOverview)
-                                ) {
-                                    if (hasEverOpenedTeams) {
-                                        ai.antigem.ui.teams.TeamsScreen(
-                                            vm = chatViewModel,
-                                            isVisible = currentViewMode == AppViewMode.TEAMS,
-                                            onClose = {
-                                                currentViewMode =
-                                                    if (previousViewMode == AppViewMode.TEAMS) AppViewMode.CHAT else previousViewMode
                                             },
-                                            onShowChat = {
-                                                ai.antigem.ui.teams.TeamsNav.closeMainChat()
+                                            onExecuteRunCommand = { cmd ->
+                                                // Connect with terminal / chat execution
+                                            },
+                                            onNavigateToTerminal = {
                                                 previousViewMode = currentViewMode
-                                                currentViewMode = AppViewMode.CHAT
+                                                currentViewMode = AppViewMode.TERMINAL
+                                            },
+                                            onNavigateToBrowser = {
+                                                previousViewMode = currentViewMode
+                                                currentViewMode = AppViewMode.BROWSER
                                             }
                                         )
                                     }
-                                }
 
-                                // Private Space (passwords, keys, private notes): composed only while it is the page shown, so nothing of
-                                // it exists off screen, and never pictured for the page overview (PageSnapshots skips it)
-                                if (currentViewMode == AppViewMode.PRIVATE_SPACE) {
-                                    // under the page overview: out of TalkBack's and the keyboard's reach
-                                    Box(modifier = Modifier.fillMaxSize().hiddenWhileOffscreen(!showPageOverview)) {
-                                        ai.antigem.ui.privatespace.PrivateSpaceScreen(
+                                    // Persistent Terminal Screen (Retains terminal tmux sessions & state)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                val isVisible = currentViewMode == AppViewMode.TERMINAL
+                                                alpha = if (isVisible) 1f else 0f
+                                                translationX = if (isVisible) 0f else 20000f
+                                            }
+                                            // its drawing, for its picture in the page overview (without the floating pills over it)
+                                            .pageSnapshotSource(AppViewMode.TERMINAL, pageOverviewInUse)
+                                            // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
+                                            .hiddenWhileOffscreen(currentViewMode == AppViewMode.TERMINAL && !showPageOverview)
+                                    ) {
+                                        if (currentViewMode == AppViewMode.TERMINAL || (hasEverOpenedTerminal && terminalSessions.isNotEmpty())) {
+                                            ai.antigem.ui.components.LocalTerminalContent(
+                                                onClose = {
+                                                    currentViewMode =
+                                                        if (previousViewMode == AppViewMode.TERMINAL) AppViewMode.CHAT else previousViewMode
+                                                },
+                                                isVisible = currentViewMode == AppViewMode.TERMINAL,
+                                                // the drawer's gear: Settings lives on the chat screen
+                                                onOpenSettings = {
+                                                    previousViewMode = currentViewMode
+                                                    currentViewMode = AppViewMode.CHAT
+                                                    chatViewModel.requestSettingsSection("TERMINAL")
+                                                }
+                                            )
+                                        }
+                                    }
+
+                                    // Persistent Web Preview Browser Screen (Retains open tabs, WebViews, state & navigation)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                val isVisible = currentViewMode == AppViewMode.BROWSER
+                                                alpha = if (isVisible) 1f else 0f
+                                                translationX = if (isVisible) 0f else 20000f
+                                            }
+                                            // its drawing, for its picture in the page overview (without the floating pills over it)
+                                            .pageSnapshotSource(AppViewMode.BROWSER, pageOverviewInUse)
+                                            // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
+                                            .hiddenWhileOffscreen(currentViewMode == AppViewMode.BROWSER && !showPageOverview)
+                                    ) {
+                                        BrowserScreen(
+                                            isVisible = currentViewMode == AppViewMode.BROWSER,
                                             onClose = {
                                                 currentViewMode =
-                                                    if (previousViewMode == AppViewMode.PRIVATE_SPACE) AppViewMode.CHAT else previousViewMode
+                                                    if (previousViewMode == AppViewMode.BROWSER) AppViewMode.CHAT else previousViewMode
                                             }
                                         )
                                     }
+
+                                    // Persistent Notes Screen (Notes & to-do lists; open note and scroll survive switching away)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                val isVisible = currentViewMode == AppViewMode.NOTES
+                                                alpha = if (isVisible) 1f else 0f
+                                                translationX = if (isVisible) 0f else 20000f
+                                            }
+                                            // its drawing, for its picture in the page overview (without the floating pills over it)
+                                            .pageSnapshotSource(AppViewMode.NOTES, pageOverviewInUse)
+                                            // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
+                                            .hiddenWhileOffscreen(currentViewMode == AppViewMode.NOTES && !showPageOverview)
+                                    ) {
+                                        ai.antigem.ui.notes.NotesScreen(
+                                            isVisible = currentViewMode == AppViewMode.NOTES,
+                                            onClose = {
+                                                currentViewMode =
+                                                    if (previousViewMode == AppViewMode.NOTES) AppViewMode.CHAT else previousViewMode
+                                            }
+                                        )
+                                    }
+
+                                    // Persistent Files Screen (file explorer: folder, history and clipboard survive switching away)
+                                    var hasEverOpenedFiles by remember { mutableStateOf(false) }
+                                    if (currentViewMode == AppViewMode.FILES) hasEverOpenedFiles = true
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                val isVisible = currentViewMode == AppViewMode.FILES
+                                                alpha = if (isVisible) 1f else 0f
+                                                translationX = if (isVisible) 0f else 20000f
+                                            }
+                                            // its drawing, for its picture in the page overview (without the floating pills over it)
+                                            .pageSnapshotSource(AppViewMode.FILES, pageOverviewInUse)
+                                            // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
+                                            .hiddenWhileOffscreen(currentViewMode == AppViewMode.FILES && !showPageOverview)
+                                    ) {
+                                        if (hasEverOpenedFiles) {
+                                            ai.antigem.ui.files.FileExplorer(
+                                                stateKey = "screen",
+                                                // server / PC: a "This phone" tab too, to copy and move files between them
+                                                allowPhoneTab = true,
+                                                isVisible = currentViewMode == AppViewMode.FILES,
+                                                onClose = {
+                                                    currentViewMode =
+                                                        if (previousViewMode == AppViewMode.FILES) AppViewMode.CHAT else previousViewMode
+                                                },
+                                                onOpenedInIde = {
+                                                    previousViewMode = currentViewMode
+                                                    currentViewMode = AppViewMode.IDE
+                                                },
+                                                onOpenFolderInIde = { folder ->
+                                                    ai.antigem.data.files.IdeFileLauncher.openFolderAsProject(folder)
+                                                    chatViewModel.onProjectChanged(folder)
+                                                    previousViewMode = currentViewMode
+                                                    currentViewMode = AppViewMode.IDE
+                                                },
+                                                onProjectCreated = { proj ->
+                                                    ai.antigem.data.daemon.IdeDaemonManager.setActiveProject(proj)
+                                                    chatViewModel.onProjectChanged(proj.path)
+                                                    previousViewMode = currentViewMode
+                                                    currentViewMode = AppViewMode.IDE
+                                                }
+                                            )
+                                        }
+                                    }
+
+                                    // Persistent Run Screen (a folder's commands and their live output; runs keep going on other screens)
+                                    var hasEverOpenedRun by remember { mutableStateOf(false) }
+                                    if (currentViewMode == AppViewMode.RUN) hasEverOpenedRun = true
+                                    LaunchedEffect(currentViewMode) {
+                                        ai.antigem.data.run.RunPanel.setVisible(currentViewMode == AppViewMode.RUN)
+                                    }
+                                    // the chat header's Run icon, the IDE's "Open Run panel" and the bubble ask for it
+                                    LaunchedEffect(Unit) {
+                                        ai.antigem.data.run.RunPanel.openRequests.collect {
+                                            if (currentViewMode != AppViewMode.RUN) {
+                                                previousViewMode = currentViewMode
+                                                currentViewMode = AppViewMode.RUN
+                                            }
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                val isVisible = currentViewMode == AppViewMode.RUN
+                                                alpha = if (isVisible) 1f else 0f
+                                                translationX = if (isVisible) 0f else 20000f
+                                            }
+                                            // its drawing, for its picture in the page overview (without the floating pills over it)
+                                            .pageSnapshotSource(AppViewMode.RUN, pageOverviewInUse)
+                                            // hidden or under the page overview: out of TalkBack's and the keyboard's reach (draws the same)
+                                            .hiddenWhileOffscreen(currentViewMode == AppViewMode.RUN && !showPageOverview)
+                                    ) {
+                                        if (hasEverOpenedRun) {
+                                            ai.antigem.ui.run.RunScreen(
+                                                isVisible = currentViewMode == AppViewMode.RUN,
+                                                onClose = {
+                                                    currentViewMode =
+                                                        if (previousViewMode == AppViewMode.RUN) AppViewMode.CHAT else previousViewMode
+                                                },
+                                                onSendToChat = {
+                                                    previousViewMode = currentViewMode
+                                                    currentViewMode = AppViewMode.CHAT
+                                                }
+                                            )
+                                        }
+                                    }
+
+                                    // Teams (docs/teams): composed once opened, then kept; a member strip can ask for it
+                                    var hasEverOpenedTeams by remember { mutableStateOf(false) }
+                                    if (currentViewMode == AppViewMode.TEAMS) hasEverOpenedTeams = true
+                                    val teamsWanted by ai.antigem.ui.teams.TeamsNav.pageWanted.collectAsState()
+                                    LaunchedEffect(teamsWanted) {
+                                        if (teamsWanted) {
+                                            if (currentViewMode != AppViewMode.TEAMS) {
+                                                previousViewMode = currentViewMode
+                                                currentViewMode = AppViewMode.TEAMS
+                                            }
+                                            ai.antigem.ui.teams.TeamsNav.pageShown()
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                val isVisible = currentViewMode == AppViewMode.TEAMS
+                                                alpha = if (isVisible) 1f else 0f
+                                                translationX = if (isVisible) 0f else 20000f
+                                            }
+                                            .pageSnapshotSource(AppViewMode.TEAMS, pageOverviewInUse)
+                                            .hiddenWhileOffscreen(currentViewMode == AppViewMode.TEAMS && !showPageOverview)
+                                    ) {
+                                        if (hasEverOpenedTeams) {
+                                            ai.antigem.ui.teams.TeamsScreen(
+                                                vm = chatViewModel,
+                                                isVisible = currentViewMode == AppViewMode.TEAMS,
+                                                onClose = {
+                                                    currentViewMode =
+                                                        if (previousViewMode == AppViewMode.TEAMS) AppViewMode.CHAT else previousViewMode
+                                                },
+                                                onShowChat = {
+                                                    ai.antigem.ui.teams.TeamsNav.closeMainChat()
+                                                    previousViewMode = currentViewMode
+                                                    currentViewMode = AppViewMode.CHAT
+                                                }
+                                            )
+                                        }
+                                    }
+
+                                    // Private Space (passwords, keys, private notes): composed only while it is the page shown, so nothing of
+                                    // it exists off screen, and never pictured for the page overview (PageSnapshots skips it)
+                                    if (currentViewMode == AppViewMode.PRIVATE_SPACE) {
+                                        // under the page overview: out of TalkBack's and the keyboard's reach
+                                        Box(modifier = Modifier.fillMaxSize().hiddenWhileOffscreen(!showPageOverview)) {
+                                            ai.antigem.ui.privatespace.PrivateSpaceScreen(
+                                                onClose = {
+                                                    currentViewMode =
+                                                        if (previousViewMode == AppViewMode.PRIVATE_SPACE) AppViewMode.CHAT else previousViewMode
+                                                }
+                                            )
+                                        }
+                                    }
+
                                 }
 
                                 // Floating App Switcher Across Whole App (always on; renders on top of Chat, IDE, Terminal, Browser)
@@ -914,6 +925,10 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                     showPageOverview = false // after the page change (see switcherNavigateBack)
+                                }
+                                if (dockVisible && !showPageOverview) {
+                                    ArqonDock(currentViewMode, floatingSwitcherItems, openPageFromOverview,
+                                        Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
                                 }
                                 val pageOverviewScope = rememberCoroutineScope()
                                 ai.antigem.ui.components.PageOverview(

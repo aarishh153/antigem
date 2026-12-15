@@ -1,5 +1,7 @@
 package ai.antigem.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import ai.antigem.theme.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -370,30 +372,16 @@ fun NewChatSignInPromptCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(60.dp)
-                .clip(CircleShape)
-                .background(ClaudeTerracotta.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = null,
-                tint = ClaudeTerracotta,
-                modifier = Modifier.size(30.dp)
-            )
-        }
-
+        ArqonArt(ai.antigem.R.drawable.arqon_wave, Modifier.fillMaxWidth().height(212.dp).clip(RoundedCornerShape(22.dp)))
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
             text = L.components.conversationLoadingSkeleton.signInToAntigravity,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
@@ -413,10 +401,11 @@ fun NewChatSignInPromptCard(
 
         Button(
             onClick = onSignInClick,
-            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).arqonAction(RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = ClaudeTerracotta,
-                contentColor = Color.White
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
         ) {

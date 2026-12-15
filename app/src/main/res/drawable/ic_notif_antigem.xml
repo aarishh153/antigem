@@ -1,17 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Notifications: the AntiGem "Prism" mark (crown floating above the base), a white 24dp glyph tinted by the system.
-     The same two shapes as ic_launcher_foreground.xml, moved by -26 so they sit centred in a 56-unit box.
-     Small icons must not be R.mipmap.ic_launcher: it is an adaptive icon, and some system UIs (Infinix XOS)
-     can't turn it into a status bar icon and kill the app with "Bad notification ... Couldn't create icon". -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="56"
-    android:viewportHeight="56">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M15,7L41,7L51,19L5,19Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M5,24L51,24L28,49Z" />
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="172" android:viewportHeight="172">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M5.5,69 C54,78 87,35 146,21 C136,51 111,77 77,91 C106,88 124,67 143,69 C154,69 162,75 167,85.6 C158,86 148,86 144,91 C123,120 100,130 66,130.3 L19,162.5 L49.4,114.8 C28,109 12,91 5.5,69 Z"/>
 </vector>

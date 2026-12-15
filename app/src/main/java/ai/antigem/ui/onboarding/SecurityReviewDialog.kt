@@ -1,5 +1,7 @@
 package ai.antigem.ui.onboarding
 
+import ai.antigem.theme.*
+import ai.antigem.R
 import ai.antigem.i18n.L
 import ai.antigem.theme.ClaudeTerracotta
 import ai.antigem.theme.QuotaGreen
@@ -406,7 +408,7 @@ fun SecurityReviewFlow(
                     Button(
                         onClick = { showNeglectConfirm = false },
                         shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = Color.White),
+                        colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = MaterialTheme.colorScheme.onPrimary),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
                     ) {
                         Text(L.onboarding.securityReview.goBack, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -452,24 +454,7 @@ private fun SecurityIntroContent(
             verticalArrangement = Arrangement.Center
         ) {
             Spacer(Modifier.height(24.dp))
-            Box(
-                modifier = Modifier
-                    .size(84.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(accent.copy(alpha = 0.28f), accent.copy(alpha = 0.06f))
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Shield,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(42.dp)
-                )
-            }
+            ArqonArt(R.drawable.arqon_shield, Modifier.size(148.dp).clip(RoundedCornerShape(20.dp)))
             Spacer(Modifier.height(20.dp))
             Text(
                 text = L.onboarding.securityReview.title,
@@ -533,7 +518,7 @@ private fun SecurityIntroContent(
             Button(
                 onClick = onStartQuiz,
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
@@ -709,7 +694,7 @@ private fun SecurityQuestionContent(
                 onClick = onNext,
                 enabled = selectedOptionIdx != null,
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
@@ -878,7 +863,7 @@ private fun SecurityResultContent(
                 Button(
                     onClick = onLearnMore,
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta, contentColor = MaterialTheme.colorScheme.onPrimary),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)

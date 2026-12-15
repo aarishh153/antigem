@@ -682,19 +682,14 @@ fun ChatInputBar(
                 modifier = Modifier.padding(bottom = 6.dp)
             )
 
-            // Claude-style unified rounded input card
-            val cardColor = AppColors.card
+            val panel = RoundedCornerShape(22.dp)
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (expanded) Modifier.weight(1f) else Modifier),
-                shape = RoundedCornerShape(24.dp),
-                color = cardColor,
-                contentColor = contentColorFor(cardColor),
-                border = BorderStroke(
-                    1.dp,
-                    if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                )
+                modifier = Modifier.fillMaxWidth()
+                    .then(if (expanded) Modifier.weight(1f) else Modifier)
+                    .arqonGlass(panel, raised = true),
+                shape = panel,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 if (isRecordingAudio) {
                     val infiniteTransition = rememberInfiniteTransition(label = "recPulse")
@@ -1472,7 +1467,7 @@ fun ChatInputBar(
                                     if (isLiveDictating) stopLiveDictation()
                                     onSendMessage(trimmed)
                                 },
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(13.dp),
                                 color = sendBtnColor,
                                 modifier = Modifier
                                     .size(36.dp)
@@ -1482,7 +1477,7 @@ fun ChatInputBar(
                                     Icon(
                                         imageVector = if (addingToQueue) Icons.AutoMirrored.Filled.PlaylistAdd else Icons.Default.ArrowUpward,
                                         contentDescription = if (addingToQueue) L.queue.add else L.common.send,
-                                        tint = if (sendBlocked) ai.antigem.theme.AppColors.textSecondary else if (isBackgroundActive) ai.antigem.theme.AppColors.onBackground else Color.White,
+                                        tint = if (sendBlocked) ai.antigem.theme.AppColors.textSecondary else if (isBackgroundActive) Color.Black else MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(19.dp)
                                     )
                                 }

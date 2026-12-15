@@ -315,10 +315,10 @@ object BuiltInThemes {
         dark = false,
         about = L.theme.appTheme.antigemsOriginalCleanLightLookWith,
         colors = buildMap {
-            put("primary", 0xFFD97706); put("secondary", 0xFFB45309); put("on_primary", 0xFFFFFFFF)
-            put("background", 0xFFF9F9FB); put("surface", 0xFFF9F9FB); put("on_background", 0xFF1C1917); put("on_surface", 0xFF1C1917)
-            put("surface_variant", 0xFFE8EAED)
-            put("card", 0xFFFFFFFF); put("text_secondary", 0xFF78716C); put("user_bubble", 0xFFE8EAED); put("thinking_bg", 0xFFF1F3F5)
+            put("primary", 0xFFA63C00); put("secondary", 0xFF8E3900); put("on_primary", 0xFFFFFFFF)
+            put("background", 0xFFF3F7FB); put("surface", 0xFFF3F7FB); put("on_background", 0xFF101B28); put("on_surface", 0xFF101B28)
+            put("surface_variant", 0xFFE2EBF4)
+            put("card", 0xFFFFFFFF); put("text_secondary", 0xFF4A5A69); put("user_bubble", 0xFFE2EBF4); put("thinking_bg", 0xFFF1F3F5)
             put("code_bg", 0xFF1E1E1C); put("code_text", 0xFFF5F5F4)
             put("success", 0xFF16A34A); put("warning", 0xFFD97706); put("danger", 0xFFDC2626); put("info", 0xFF3B82F6); put("accent_alt", 0xFF8B5CF6)
             syntaxKeys.zip(oneDarkSyntax).forEach { (k, v) -> put(k, v) }
@@ -337,26 +337,33 @@ object BuiltInThemes {
     )
 
     /** Default dark look. */
-    private fun discord(): AppTheme {
+    private fun eclipse(): AppTheme {
         val m = mutableMapOf(
-            "background" to 0xFF121214, "surface" to 0xFF1A1A1E, "card" to 0xFF222327, "surface_variant" to 0xFF26272C,
-            "on_background" to 0xFFFFFFFF, "on_surface" to 0xFFFFFFFF, "on_surface_variant" to 0xFFB5B6BC, "text_secondary" to 0xFFB5B6BC,
-            "primary" to 0xFF5865F2, "on_primary" to 0xFFFFFFFF, "primary_container" to 0xFF2D305E, "on_primary_container" to 0xFFE0E3FF,
-            "secondary" to 0xFF4752C4, "on_secondary" to 0xFFFFFFFF, "tertiary" to 0xFF1ABC9C,
-            "accent_alt" to 0xFF94A8FF, "inverse_primary" to 0xFF94A8FF,
-            "success" to 0xFF23A55A, "warning" to 0xFFF0B232, "danger" to 0xFFF23F43, "info" to 0xFF00A8FC,
-            "error" to 0xFFDA373C, "on_error" to 0xFFFFFFFF,
-            "surface_container_lowest" to 0xFF0E0E10, "surface_container_low" to 0xFF121214, "surface_container" to 0xFF222327,
-            "surface_container_high" to 0xFF28292E, "surface_container_highest" to 0xFF2E2F35,
-            "outline" to 0xFF4E5058, "outline_variant" to 0xFF2A2B30, "border" to 0xFF2E2F35, "fill" to 0xFF2A2B30,
-            "user_bubble" to 0xFF2E2F35, "thinking_bg" to 0xFF121214, "warning_container" to 0xFF2F2A22,
-            "inverse_surface" to 0xFF3E3F45, "inverse_on_surface" to 0xFFF3F3F4,
+            "background" to 0xFF060B12, "surface" to 0xFF0C141E, "card" to 0xFF121D29, "surface_variant" to 0xFF1D2B3B,
+            "on_background" to 0xFFF8FAFD, "on_surface" to 0xFFF8FAFD, "on_surface_variant" to 0xFFBCCADB, "text_secondary" to 0xFFB4C5D6,
+            "primary" to 0xFFFFAA65, "on_primary" to 0xFF261304, "primary_container" to 0xFF482918, "on_primary_container" to 0xFFFFDCC0,
+            "secondary" to 0xFFFFC18C, "on_secondary" to 0xFF281300, "tertiary" to 0xFF77DFBB,
+            "accent_alt" to 0xFFE8A3FF, "inverse_primary" to 0xFF9C4000,
+            "success" to 0xFF63D6B1, "warning" to 0xFFFFBB6A, "danger" to 0xFFFF8884, "info" to 0xFF8FBFFF,
+            "error" to 0xFFFF918D, "on_error" to 0xFF490508,
+            "surface_container_lowest" to 0xFF04080D, "surface_container_low" to 0xFF0B121B, "surface_container" to 0xFF121C28,
+            "surface_container_high" to 0xFF1B2837, "surface_container_highest" to 0xFF253548,
+            "outline" to 0xFF75899F, "outline_variant" to 0xFF304052, "border" to 0xFF324354, "fill" to 0xFF182533,
+            "user_bubble" to 0xFF203041, "thinking_bg" to 0xFF121E2B, "warning_container" to 0xFF2F2A22,
+            "inverse_surface" to 0xFFEBF2FB, "inverse_on_surface" to 0xFF142132,
             "accent_indigo" to 0xFF7984F5, "accent_teal" to 0xFF1ABC9C, "accent_pink" to 0xFFEB459E,
-            "code_bg" to 0xFF0F0F11, "code_text" to 0xFFF3F3F4,
-            "syntax_keyword" to 0xFF94A8FF, "syntax_type" to 0xFF1ABC9C, "syntax_string" to 0xFF57F287, "syntax_number" to 0xFFF0B232,
-            "syntax_comment" to 0xFF80848E, "syntax_function" to 0xFF00A8FC, "syntax_annotation" to 0xFFEB459E,
-            "syntax_punctuation" to 0xFFC5C6CA, "syntax_tag" to 0xFFF23F43, "syntax_attribute" to 0xFFF0B232
+            "code_bg" to 0xFF080E16, "code_text" to 0xFFE5EFFA,
+            "syntax_keyword" to 0xFFA6BEFF, "syntax_type" to 0xFF8BD5C7, "syntax_string" to 0xFF96DDB4, "syntax_number" to 0xFFFFB577,
+            "syntax_comment" to 0xFF91A0B0, "syntax_function" to 0xFFFFCF91, "syntax_annotation" to 0xFFCCB2FF,
+            "syntax_punctuation" to 0xFFD1DBE6, "syntax_tag" to 0xFFFFACA6, "syntax_attribute" to 0xFFFFB471
         )
+        m["terminal_bg"] = 0xFF060B12
+        m["terminal_fg"] = 0xFFE5EFFA
+        m["terminal_cursor"] = 0xFFFFAA65
+        m["editor_bg"] = 0xFF080E16
+        m["editor_panel"] = 0xFF111D2B
+        m["editor_line"] = 0xFF261E1A
+        m["editor_selection"] = 0xFF394A5F
         ThemeTokens.derive(m, m.keys.toSet(), true)
         return AppTheme(
             id = DARK_DEFAULT, name = L.theme.appTheme.discord, dark = true,
@@ -364,7 +371,7 @@ object BuiltInThemes {
         )
     }
 
-    val all: List<AppTheme> by lazy { listOf(antigemLight(), discord()) }
+    val all: List<AppTheme> by lazy { listOf(antigemLight(), eclipse()) }
 
     fun default(dark: Boolean): AppTheme = if (dark) all[1] else all[0]
 }

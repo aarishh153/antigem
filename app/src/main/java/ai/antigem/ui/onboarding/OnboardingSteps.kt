@@ -1,5 +1,8 @@
 package ai.antigem.ui.onboarding
 
+import ai.antigem.theme.*
+import ai.antigem.R
+import androidx.compose.foundation.selection.toggleable
 import ai.antigem.data.preferences.TerminalLauncherManager
 import ai.antigem.data.updater.AppUpdateInfo
 import ai.antigem.domain.model.AgentKind
@@ -118,8 +121,9 @@ internal fun WelcomeStep(updateInfo: AppUpdateInfo?, onOpenUpdate: () -> Unit, o
     var switching by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // the language button, in the top corner
-        Row(Modifier.widthIn(max = SetupMaxWidth).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.End) {
+        // Keep the language action available even without a suggested translation.
+        Row(Modifier.widthIn(max = SetupMaxWidth).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            ArqonBrand(Modifier.weight(1f))
             Surface(
                 onClick = onOpenLanguage,
                 shape = RoundedCornerShape(50),
@@ -136,38 +140,15 @@ internal fun WelcomeStep(updateInfo: AppUpdateInfo?, onOpenUpdate: () -> Unit, o
             }
         }
         Column(
-            Modifier.weight(1f).widthIn(max = SetupMaxWidth).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
+            Modifier.weight(1f).widthIn(max = SetupMaxWidth).fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(18.dp))
-            WelcomeLogo()
             Spacer(Modifier.height(22.dp))
-            Text(
-                L.onboarding.steps.welcomeTitle,
-                fontSize = 28.sp,
-                lineHeight = 34.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() }.staggerIn(0)
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                L.onboarding.steps.welcomeSubtitle,
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
-                modifier = Modifier.padding(horizontal = 6.dp).staggerIn(1)
-            )
-            Spacer(Modifier.height(24.dp))
-            SetupCard(Modifier.staggerIn(2)) {
-                FeatureRow(Icons.Outlined.SmartToy, L.onboarding.steps.featureAgentsTitle, L.onboarding.steps.featureAgentsText)
-                Spacer(Modifier.height(14.dp))
-                FeatureRow(Icons.Outlined.Terminal, L.onboarding.steps.featureLinuxTitle, L.onboarding.steps.featureLinuxText)
-                Spacer(Modifier.height(14.dp))
-                FeatureRow(Icons.Outlined.Tune, L.onboarding.steps.featureChoiceTitle, L.onboarding.steps.featureChoiceText)
-            }
+            ArqonTitle(L.onboarding.steps.welcomeTitle, Modifier.staggerIn(0), size = 39)
+            Spacer(Modifier.height(12.dp))
+            Eclipse()
+            Text(L.onboarding.steps.welcomeSubtitle, Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
+                color = AppColors.onBackground, textAlign = TextAlign.Center, fontSize = 15.sp, lineHeight = 22.sp)
             AnimatedVisibility(visible = suggestion != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 val pack = suggestion
                 if (pack != null) {
@@ -203,15 +184,6 @@ internal fun WelcomeStep(updateInfo: AppUpdateInfo?, onOpenUpdate: () -> Unit, o
                     }
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            Text(
-                L.onboarding.steps.setupTakesMinutes,
-                fontSize = 12.sp,
-                color = AppColors.textSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.staggerIn(4)
-            )
-            Spacer(Modifier.height(20.dp))
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
         Column(Modifier.widthIn(max = SetupMaxWidth).fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp)) {
@@ -220,48 +192,12 @@ internal fun WelcomeStep(updateInfo: AppUpdateInfo?, onOpenUpdate: () -> Unit, o
     }
 }
 
-/** The app icon on a soft glow that breathes, floating gently; it springs in when the page opens. */
-@Composable
-private fun WelcomeLogo() {
-    val float = rememberInfiniteTransition(label = "logoFloat")
-    val dy by float.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "logoDy")
-    val glow by float.animateFloat(0.22f, 0.38f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "logoGlow")
-    val shift = with(LocalDensity.current) { 6.dp.toPx() }
-    val primary = MaterialTheme.colorScheme.primary
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(170.dp)) {
-        Box(Modifier.size(170.dp).background(Brush.radialGradient(listOf(primary.copy(alpha = glow), Color.Transparent)), CircleShape))
-        HeroCircle(tint = Color.Transparent, size = 112) {
-            ai.antigem.ui.components.AppIconImage(
-                contentDescription = null,
-                modifier = Modifier
-                    .size(104.dp)
-                    .graphicsLayer { translationY = -dy * shift }
-                    .clip(RoundedCornerShape(30.dp))
-            )
-        }
-    }
-}
-
-@Composable
-private fun FeatureRow(icon: ImageVector, title: String, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { }) {
-        RowIcon(icon, size = 40)
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(title, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = AppColors.onBackground)
-            Text(text, fontSize = 12.5.sp, lineHeight = 17.sp, color = AppColors.textSecondary)
-        }
-    }
-}
-
-// ------------------------------------------------------------------ permissions
-
-/** Step 1: notifications (needed: the agents keep working in the background), files and microphone (optional). */
 @Composable
 internal fun PermissionsStep(onNext: () -> Unit) {
     val state = rememberAppPermissionsState()
     SetupPage(
-        icon = Icons.Outlined.NotificationsActive,
+        icon = null,
+        illustration = R.drawable.arqon_lock,
         title = L.onboarding.steps.permsTitle,
         subtitle = L.onboarding.steps.permsSubtitle,
         bottom = {
@@ -292,17 +228,7 @@ internal fun PermissionsStep(onNext: () -> Unit) {
 internal fun AgentsStep(selected: Set<AgentKind>, onSelect: (Set<AgentKind>) -> Unit, waitingForPlace: Boolean, onNext: () -> Unit) {
     SetupPage(
         icon = null,
-        hero = {
-            HeroCircle(MaterialTheme.colorScheme.primary, size = 84) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    AgentKind.entries.chunked(3).forEach { agents ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            agents.forEach { AgentMark(it, size = 22.dp) }
-                        }
-                    }
-                }
-            }
-        },
+        illustration = R.drawable.arqon_knot,
         title = L.agents.setupUi.chooseYourAgents,
         subtitle = L.agents.setupUi.tickTheCodingAgentsYouWant,
         bottom = {
@@ -317,7 +243,25 @@ internal fun AgentsStep(selected: Set<AgentKind>, onSelect: (Set<AgentKind>) -> 
             )
         }
     ) {
-        AgentSelector(selected, onSelect, modifier = Modifier.staggerIn(2), allowEmpty = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AgentKind.entries.forEach { agent ->
+                val checked = agent in selected
+                val shape = RoundedCornerShape(21.dp)
+                Column(Modifier.weight(1f).clip(shape)
+                    .background(if (checked) MaterialTheme.colorScheme.primaryContainer else AppColors.card)
+                    .border(1.dp, if (checked) AppColors.primary else AppColors.border, shape)
+                    .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onSelect(if (it) selected + agent else selected - agent) })
+                    .padding(vertical = 15.dp, horizontal = 3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    AgentMark(agent, size = 38.dp)
+                    Text(agent.label(), Modifier.padding(top = 10.dp), textAlign = TextAlign.Center,
+                        fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else AppColors.onBackground)
+                    if (checked) Icon(Icons.Default.Check, null, Modifier.size(18.dp), tint = AppColors.primary)
+                    else Spacer(Modifier.size(18.dp))
+                }
+            }
+        }
         if (waitingForPlace) {
             Spacer(Modifier.height(12.dp))
             Text(L.onboarding.steps.agentsLater, fontSize = 12.sp, lineHeight = 17.sp, color = AppColors.textSecondary, textAlign = TextAlign.Center)
@@ -340,7 +284,8 @@ internal fun LookStep(
     onNext: () -> Unit
 ) {
     SetupPage(
-        icon = Icons.Outlined.Palette,
+        icon = null,
+        illustration = R.drawable.arqon_orbit,
         title = L.onboarding.steps.lookTitle,
         subtitle = L.onboarding.steps.lookSubtitle,
         bottom = { SetupPrimaryButton(L.common.continueText, onNext, icon = Icons.AutoMirrored.Filled.ArrowForward) }
@@ -452,7 +397,7 @@ internal fun DoneStep(
         SetupPage(
             icon = null,
             tint = AppColors.success,
-            hero = { AnimatedCheckMark(size = 120.dp, color = AppColors.success) },
+            hero = { ArqonBrand() },
             title = L.settings.fullScreenLocalToolsInstaller.youreAllSet,
             subtitle = L.onboarding.steps.doneSubtitle,
             bottom = {
@@ -464,12 +409,11 @@ internal fun DoneStep(
                     },
                     enabled = !finishing,
                     icon = Icons.AutoMirrored.Filled.ArrowForward,
-                    color = AppColors.success,
-                    contentColor = Color.White,
                     onClick = onFinish
                 )
             }
         ) {
+            ArqonArt(R.drawable.arqon_eclipse, Modifier.fillMaxWidth().height(225.dp).clip(RoundedCornerShape(20.dp)), panorama = true)
             SetupCard(Modifier.staggerIn(2)) {
                 val rows = buildList {
                     add(
@@ -512,7 +456,6 @@ internal fun DoneStep(
                 )
             }
         }
-        ConfettiBurst()
     }
 }
 

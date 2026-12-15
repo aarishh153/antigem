@@ -1,5 +1,6 @@
 package ai.antigem.ui.drawer
 
+import ai.antigem.theme.*
 import ai.antigem.data.clipboard.SafeClipboard
 import ai.antigem.ui.components.AgentLogo
 import ai.antigem.ui.components.label
@@ -660,13 +661,14 @@ fun ChatHistoryDrawer(
     }
 
     ModalDrawerSheet(
-        modifier = modifier.fillMaxWidth(0.82f),
+        modifier = modifier.fillMaxWidth(0.94f),
         drawerContainerColor = MaterialTheme.colorScheme.surface,
         drawerTonalElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .arqonSky()
                 // top 6dp (+2dp on the row, +18dp half the 36dp row) centers the header 26dp under the status bar,
                 // the same line as the chat's 52dp top bar title and icons
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 6.dp)
@@ -1791,11 +1793,8 @@ private fun ChatHistoryItemRow(
                 top = if (isSubagent) 1.dp else 2.dp,
                 bottom = if (isSubagent) 1.dp else 2.dp
             )
-            .clip(RoundedCornerShape(8.dp))
-            .background(
-                if (isSelected) MaterialTheme.colorScheme.surfaceVariant
-                else Color.Transparent
-            )
+            .clip(RoundedCornerShape(18.dp))
+            .then(if (isSelected) Modifier.arqonGlass(RoundedCornerShape(18.dp), raised = true) else Modifier)
             .combinedClickable(
                 onLongClickLabel = if (hasActions) L.common.options else null,
                 onLongClick = if (hasActions) {

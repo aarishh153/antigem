@@ -1,5 +1,7 @@
 package ai.antigem.ui.onboarding
 
+import ai.antigem.theme.*
+import ai.antigem.R
 import ai.antigem.data.local.LocalEnvironmentManager
 import ai.antigem.data.preferences.TerminalLauncherManager
 import ai.antigem.data.updater.AppUpdateInfo
@@ -144,16 +146,7 @@ fun OnboardingHost(
     val stepLabel = "${L.onboarding.host.stepOfTotal(step.number, TOTAL_STEPS)} · ${titleOf(step)}"
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        val glow by animateColorAsState(
-            (if (step == SetupStep.DONE) AppColors.success else MaterialTheme.colorScheme.primary).copy(alpha = 0.10f),
-            tween(600),
-            label = "setupGlow"
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(glow, Color.Transparent, Color.Transparent)))
-        ) {
+        Box(Modifier.fillMaxSize().arqonSky()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                 AnimatedVisibility(
                     visible = step.number > 0,
@@ -168,8 +161,8 @@ fun OnboardingHost(
                     transitionSpec = {
                         // forward: the new page comes from the end side; back: from the start side (mirrored in RTL)
                         val dir = (if (forward) 1 else -1) * (if (rtl) -1 else 1)
-                        (slideInHorizontally(tween(380, easing = EnterEasing)) { dir * it / 3 } + fadeIn(tween(300, delayMillis = 70))) togetherWith
-                            (slideOutHorizontally(tween(260, easing = ExitEasing)) { -dir * it / 4 } + fadeOut(tween(180)))
+                        (slideInHorizontally(tween(210, easing = EnterEasing)) { dir * it / 14 } + fadeIn(tween(155, delayMillis = 30))) togetherWith
+                            (slideOutHorizontally(tween(150, easing = ExitEasing)) { -dir * it / 18 } + fadeOut(tween(105)))
                     },
                     label = "setupStep",
                     modifier = Modifier.weight(1f).fillMaxWidth()

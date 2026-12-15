@@ -1,5 +1,7 @@
 package ai.antigem.ui.onboarding
 
+import ai.antigem.theme.*
+import ai.antigem.R
 import ai.antigem.data.local.BootstrapSource
 import ai.antigem.data.local.LocalEnvironmentManager
 import ai.antigem.data.local.LocalInstallerState
@@ -253,7 +255,8 @@ internal fun LinuxSetupStep(
             LinuxPhase.UNSUPPORTED -> UnsupportedPage(onServerOrPc = onServerOrPc, onSkip = onSkip)
 
             LinuxPhase.PICK -> SetupPage(
-                icon = Icons.Outlined.Terminal,
+                icon = null,
+                illustration = R.drawable.arqon_layers,
                 title = L.settings.fullScreenLocalToolsInstaller.setUpYourLinuxEnvironment,
                 subtitle = L.settings.fullScreenLocalToolsInstaller.antigemRunsItsTerminalIdeAnd,
                 bottom = {
@@ -332,7 +335,7 @@ internal fun LinuxSetupStep(
             // no buttons while it installs: it can't be skipped or sent to the background halfway
             LinuxPhase.INSTALLING -> SetupPage(
                 icon = null,
-                hero = { InstallingHero() },
+                illustration = R.drawable.arqon_stack,
                 title = L.settings.fullScreenLocalToolsInstaller.installing,
                 subtitle = L.onboarding.linuxSetup.installingSubtitle,
                 bottom = null
@@ -597,19 +600,6 @@ fun LinuxInstallScreen(authPreferences: AuthPreferences, onFinished: (FirstSetup
 // ------------------------------------------------------------------ pieces
 
 /** The install's icon with a ring turning round it. */
-@Composable
-private fun InstallingHero() {
-    Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(92.dp).clearAndSetSemantics { },
-            strokeWidth = 3.dp,
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        )
-        HeroIcon(Icons.Outlined.Terminal, MaterialTheme.colorScheme.primary, size = 72)
-    }
-}
-
 @Composable
 private fun SourcePicker(
     selected: SourceKind,

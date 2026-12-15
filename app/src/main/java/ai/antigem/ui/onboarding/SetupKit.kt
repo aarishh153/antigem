@@ -1,5 +1,8 @@
 package ai.antigem.ui.onboarding
 
+import ai.antigem.theme.*
+import ai.antigem.R
+import androidx.compose.ui.semantics.contentDescription
 import ai.antigem.i18n.L
 import ai.antigem.theme.AppColors
 import ai.antigem.ui.components.mergedIntoRow
@@ -103,6 +106,7 @@ internal fun SetupPage(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.primary,
     hero: (@Composable () -> Unit)? = null,
+    illustration: Int? = null,
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -117,30 +121,32 @@ internal fun SetupPage(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(14.dp))
-            when {
-                hero != null -> hero()
-                icon != null -> HeroIcon(icon, tint)
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(
-                title,
-                fontSize = 24.sp,
-                lineHeight = 30.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() }.staggerIn(0)
-            )
-            if (subtitle != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    subtitle,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.66f),
-                    modifier = Modifier.padding(horizontal = 4.dp).staggerIn(1)
-                )
+            val sideArt = illustration == R.drawable.arqon_lock || illustration == R.drawable.arqon_layers
+            if (sideArt) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1.12f)) {
+                        ArqonTitle(title, size = 33, center = false)
+                        if (subtitle != null) Text(subtitle, Modifier.padding(top = 12.dp),
+                            color = AppColors.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
+                    }
+                    ArqonArt(requireNotNull(illustration), Modifier.weight(1f).height(192.dp).clip(RoundedCornerShape(22.dp)))
+                }
+            } else {
+                val afterTitle = illustration == R.drawable.arqon_knot || illustration == R.drawable.arqon_stack
+                when {
+                    illustration != null && !afterTitle -> ArqonArt(illustration,
+                        Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(22.dp)))
+                    hero != null -> hero()
+                    icon != null -> HeroIcon(icon, tint)
+                }
+                Spacer(Modifier.height(12.dp))
+                ArqonTitle(title, Modifier.staggerIn(0), size = if (illustration != null) 31 else 25, center = false)
+                if (subtitle != null) {
+                    Text(subtitle, Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp),
+                        fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center, color = AppColors.textSecondary)
+                }
+                if (afterTitle) ArqonArt(requireNotNull(illustration),
+                    Modifier.padding(top = 14.dp).fillMaxWidth().height(184.dp).clip(RoundedCornerShape(24.dp)))
             }
             Spacer(Modifier.height(22.dp))
             content()
@@ -197,17 +203,16 @@ internal fun HeroIcon(icon: ImageVector, tint: Color, size: Int = 76) {
 }
 
 /**
- * Fades the element up into place, [index] steps after the page arrives (45 ms apart), the first time it is shown.
+ * Fades the element up into place, [index] steps after the page arrives (16 ms apart, capped at 64 ms), the first time it is shown.
  * Later changes on the same page (a tick, a switch) don't play it again.
  */
 @Composable
 internal fun Modifier.staggerIn(index: Int): Modifier {
     val p = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(110L + index * 45L)
-        p.animateTo(1f, tween(320, easing = EnterEasing))
+            p.animateTo(1f, tween(165, delayMillis = index.coerceIn(0, 4) * 16, easing = EnterEasing))
     }
-    val shift = with(LocalDensity.current) { 10.dp.toPx() }
+    val shift = with(LocalDensity.current) { 5.dp.toPx() }
     return this.graphicsLayer {
         alpha = p.value
         translationY = (1f - p.value) * shift
@@ -223,17 +228,19 @@ internal fun SetupPrimaryButton(
     color: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary
 ) {
+    val shape = RoundedCornerShape(50)
+    val highlighted = enabled && color == MaterialTheme.colorScheme.primary
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
+        shape = shape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = color,
+            containerColor = if (highlighted) Color.Transparent else color,
             contentColor = contentColor,
             disabledContainerColor = AppColors.fill,
             disabledContentColor = AppColors.textSecondary
         ),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).then(if (highlighted) Modifier.arqonAction(shape) else Modifier)
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -258,9 +265,10 @@ internal fun SetupTextButton(text: String, onClick: () -> Unit, modifier: Modifi
 internal fun SetupCard(modifier: Modifier = Modifier, tint: Color? = null, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = tint?.copy(alpha = 0.08f) ?: AppColors.card,
-        border = BorderStroke(1.dp, tint?.copy(alpha = 0.35f) ?: AppColors.border.copy(alpha = 0.6f)),
-        modifier = modifier.fillMaxWidth()
+        color = tint?.copy(alpha = 0.08f) ?: Color.Transparent,
+        contentColor = AppColors.onBackground,
+        border = tint?.let { BorderStroke(1.dp, it.copy(alpha = .35f)) },
+        modifier = modifier.fillMaxWidth().arqonGlass(RoundedCornerShape(18.dp))
     ) {
         Column(Modifier.padding(16.dp), content = content)
     }
@@ -323,47 +331,16 @@ internal fun RowIcon(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.
  */
 @Composable
 internal fun SetupStepBar(step: Int, total: Int, label: String, onBack: (() -> Unit)?) {
-    Column(Modifier.widthIn(max = SetupMaxWidth).fillMaxWidth().padding(start = 12.dp, end = 22.dp, top = 10.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (i in 1..total) {
-                val fill by animateFloatAsState(if (i <= step) 1f else 0f, tween(420, easing = EnterEasing), label = "stepFill$i")
-                Box(
-                    Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
-                ) {
-                    Box(Modifier.fillMaxWidth(fill).height(4.dp).background(MaterialTheme.colorScheme.primary))
-                }
-            }
+    Row(Modifier.widthIn(max = SetupMaxWidth).fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onBack?.invoke() }, enabled = onBack != null) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, L.common.back, Modifier.size(20.dp))
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                androidx.compose.animation.AnimatedVisibility(visible = onBack != null, enter = fadeIn(), exit = fadeOut()) {
-                    IconButton(onClick = { onBack?.invoke() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = L.common.back,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-            AnimatedContent(
-                targetState = label,
-                transitionSpec = { fadeIn(tween(240, delayMillis = 60)) togetherWith fadeOut(tween(120)) },
-                label = "stepLabel",
-                modifier = Modifier.weight(1f)
-            ) { text ->
-                Text(
-                    text.uppercase(),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    maxLines = 1,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-                )
-            }
-        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { ArqonBrand() }
+        Text(step.toString().padStart(2, '0') + " / " + total.toString().padStart(2, '0'),
+            Modifier.clearAndSetSemantics { this.contentDescription = label },
+            style = MaterialTheme.typography.labelSmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.primary)
     }
 }
 

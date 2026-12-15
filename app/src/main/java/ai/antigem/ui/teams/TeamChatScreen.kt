@@ -1048,7 +1048,7 @@ private fun TeamChatEmptyState(
 
 private fun speakerName(l: ChatLine) = when (l.speaker) {
     "user" -> "you"
-    "core" -> "AntiGem"
+    "core" -> "Open Arqon"
     else -> TeamCore.member(l.speaker)?.name ?: L.teams.teamChat.aFormerMember
 }
 
