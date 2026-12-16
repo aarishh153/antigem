@@ -70,8 +70,14 @@ verify_apk() {
 verify_signature() {
   "$tools/apksigner" verify --verbose --print-certs "$1" > "$work/certs"
   grep -Fx 'Number of signers: 1' "$work/certs"
-  grep -Fx "Signer #1 certificate SHA-256 digest: $cert" "$work/certs"
+  # SDK revisions may include the signer's SDK range in the label.
+  # Require a single distinct certificate fingerprint, irrespective of that label.
+  grep -F 'certificate SHA-256 digest:' "$work/certs"
+  local fingerprints
+  fingerprints=$(awk '/certificate SHA-256 digest: / {print tolower($NF)}' "$work/certs" | sort -u)
+  [[ "$fingerprints" == "$cert" ]] || die "Unexpected signing certificate"
   grep -E '^Verified using v[23] scheme .*: true$' "$work/certs" > "$work/schemes"
+  cat "$work/schemes"
   grep -q '^Verified using v2 ' "$work/schemes"
   grep -q '^Verified using v3 ' "$work/schemes"
 }
