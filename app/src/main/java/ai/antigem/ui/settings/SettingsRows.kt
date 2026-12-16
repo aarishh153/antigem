@@ -39,6 +39,7 @@ class SettingsRowItem(
     val title: String,
     val value: String? = null,
     val valueColor: Color? = null,
+    val modifier: Modifier = Modifier,
     val onClick: () -> Unit
 ) {
     constructor(
@@ -47,6 +48,7 @@ class SettingsRowItem(
         title: String,
         value: String? = null,
         valueColor: Color? = null,
+        modifier: Modifier = Modifier,
         onClick: () -> Unit
     ) : this(
         icon = { modifier -> Icon(icon, null, tint = tint, modifier = modifier) },
@@ -54,6 +56,7 @@ class SettingsRowItem(
         title = title,
         value = value,
         valueColor = valueColor,
+        modifier = modifier,
         onClick = onClick
     )
 }
@@ -106,7 +109,7 @@ fun SettingsRowGroup(items: List<SettingsRowItem>, cardBg: Color) {
 private fun SettingsRow(item: SettingsRowItem) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     Row(
-        Modifier
+        item.modifier
             .fillMaxWidth()
             .clickable(onClick = item.onClick)
             .heightIn(min = 56.dp)

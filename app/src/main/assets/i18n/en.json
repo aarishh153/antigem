@@ -7281,6 +7281,8 @@
     "settings.troubleshoot.agyStatusInApp": "Antigravity status in the app",
     "settings.troubleshoot.bridgeOwnView": "Bridge's own view",
     "settings.dialog.troubleshoot": "Troubleshoot",
+    "settings.dialog.support": "Support",
+    "settings.dialog.telegram": "Telegram",
     "settings.dialog.troubleshootSubtitle": "Check the bridge, agents, ports and logs; share a report",
     "privateSpace.title": "Private Space",
     "privateSpace.common.hideValue": "Hide",

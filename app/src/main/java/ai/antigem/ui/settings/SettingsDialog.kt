@@ -36,6 +36,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -1262,6 +1263,19 @@ private fun MainSettingsMenu(
             listOfNotNull(
                 row(SettingsSection.UPDATES, Icons.Outlined.SystemUpdateAlt, c.info),
                 row(SettingsSection.TROUBLESHOOT, Icons.Outlined.HealthAndSafety, c.warning),
+                SettingsRowItem(
+                    Icons.AutoMirrored.Filled.Send, c.info, L.settings.dialog.support, L.settings.dialog.telegram,
+                    modifier = Modifier.searchableSetting(
+                        SettingsSection.MAIN, L.settings.dialog.support, hint = L.settings.dialog.telegram,
+                        keywords = "telegram report bug crash glitch feedback help"
+                    )
+                ) {
+                    val invite = Uri.parse("https://t.me/+5MTXGzzSgUlkNjJl")
+                    runCatching { appContext.startActivity(Intent(Intent.ACTION_VIEW, invite)) }
+                        .onFailure {
+                            Toast.makeText(appContext, L.app.mainActivity.couldNotOpenName(L.settings.dialog.telegram), Toast.LENGTH_LONG).show()
+                        }
+                },
                 SettingsRowItem({ modifier ->
                     ai.antigem.ui.components.AppIconImage(null, modifier.clip(RoundedCornerShape(6.dp)))
                 }, MaterialTheme.colorScheme.primary, SettingsSection.ABOUT.title, "v${BuildConfig.VERSION_NAME}") {
