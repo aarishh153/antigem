@@ -54,6 +54,19 @@ esac
             self.assertEqual(result.returncode, 0, result)
             self.assertTrue(self.launcher.is_symlink())
 
+    def test_extractor_receives_a_real_file(self):
+        tools = self.prefix / "bin"
+        tools.mkdir()
+        wrapper = tools / "dpkg-deb"
+        wrapper.write_text("""#!/bin/sh
+test -f "$2" || exit 42
+exec /usr/bin/dpkg-deb "$@"
+""")
+        wrapper.chmod(0o700)
+        result = self.install(PATH=str(tools) + ":" + os.environ["PATH"])
+        self.assertEqual(result.returncode, 0, result)
+        self.assertFalse((self.launcher.resolve().parent / "runtime.deb").exists())
+
     def test_resume_after_interrupted_activation(self):
         self.assertEqual(self.install().returncode, 0)
         self.launcher.unlink()

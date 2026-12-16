@@ -1764,7 +1764,7 @@
     "codex.settings.codexValue": "Codex {value}",
     "codex.settings.startsWhenNeeded": "starts when needed",
     "codex.settings.codexIsNotInstalledOnThis": "Install Codex on this phone from the Termux repository.",
-    "codex.settings.offlineInstall": "Codex is included in Open Arqon. Allow 500 MB of free space for installation.",
+    "codex.settings.offlineInstall": "Codex is included in Open Arqon. Allow 600 MB of free space for installation.",
     "codex.settings.checkingPackage": "1 of 3 · Checking the offline package",
     "codex.settings.extractingPackage": "2 of 3 · Unpacking Codex",
     "codex.settings.verifyingCli": "3 of 3 · Verifying Codex",

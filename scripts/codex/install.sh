@@ -41,10 +41,14 @@ fi
 stage=$(mktemp -d "${1:-$packages}/.arqon-install.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 echo "Preparing Codex for Android (offline)…"
-digest=$(tail -c @BYTES@ "$0" | sha256sum)
+# Some dpkg-deb versions require a seekable archive and reject stdin as truncated.
+archive="$stage/runtime.deb"
+tail -c @BYTES@ "$0" > "$archive" || fail "Could not prepare Codex. Check free storage."
+digest=$(sha256sum "$archive")
 [[ ${digest%% *} == @DIGEST@ ]] || fail "Damaged Codex package. Check your copy of Open Arqon."
 echo "Extracting Codex, code-mode host and OpenSSL…"
-tail -c @BYTES@ "$0" | dpkg-deb -x - "$stage" || fail "Extraction failed. Check free storage."
+dpkg-deb -x "$archive" "$stage" || fail "Extraction failed. Check free storage."
+rm -f -- "$archive"
 chmod 700 "$stage/bin/codex" "$stage/bin/codex-code-mode-host" "$stage/lib/"*.so.4
 cat > "$stage/launch" <<'LAUNCH'
 #!/system/bin/sh
