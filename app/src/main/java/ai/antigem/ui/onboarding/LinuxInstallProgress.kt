@@ -7,7 +7,7 @@ import ai.antigem.theme.AppColors
 import ai.antigem.theme.ArqonTitle
 import ai.antigem.theme.arqonGlass
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,8 +25,9 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -109,7 +110,8 @@ internal fun LinuxInstallProgress(state: LocalInstallerState, logs: List<String>
             .padding(horizontal = 22.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             ArqonTitle(L.settings.fullScreenLocalToolsInstaller.installing, size = 30, center = false)
             Spacer(Modifier.height(20.dp))
-            key(stage) { TransferDial(fraction) }
+            // Keep the dial in place. The first log and a new stage can arrive in one frame.
+            TransferDial(stage, fraction)
             Column(Modifier.fillMaxWidth().arqonGlass(RoundedCornerShape(24.dp), raised = true)
                 .padding(horizontal = 17.dp, vertical = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -130,18 +132,24 @@ internal fun LinuxInstallProgress(state: LocalInstallerState, logs: List<String>
             }
             Text(L.onboarding.linuxSetup.installingSubtitle, Modifier.padding(horizontal = 6.dp, vertical = 18.dp),
                 fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Center, color = colors.onSurfaceVariant)
-            if (logs.isNotEmpty()) InstallerLog(logs)
+            Box(Modifier.fillMaxWidth()) {
+                if (logs.isNotEmpty()) InstallerLog(logs)
+            }
         }
     }
 }
 
 /** A 270-degree dial with a fixed scale. Only the arc redraws as the transfer advances. */
 @Composable
-private fun TransferDial(fraction: Float?) {
+private fun TransferDial(stage: Int, fraction: Float?) {
     val colors = MaterialTheme.colorScheme
     val accent = colors.primary
     val track = colors.onSurface.copy(alpha = .12f)
-    val progress = animateFloatAsState(fraction ?: 0f, tween(240), label = "Install dial")
+    // Reset only the animation, never the layout node or its siblings.
+    val progress = remember(stage, fraction != null) { Animatable(fraction ?: 0f) }
+    LaunchedEffect(progress, fraction) {
+        if (fraction != null && progress.value != fraction) progress.animateTo(fraction, tween(240))
+    }
     val fontScale = LocalDensity.current.fontScale
     Box(Modifier.widthIn(max = 214.dp).fillMaxWidth().aspectRatio(1f)
         .then(if (fraction != null) Modifier.progressSemantics(fraction) else Modifier.progressSemantics()),
