@@ -20,6 +20,11 @@ var termuxMirrors = []string{
 }
 
 func (m *Manager) installNativeCodex(ctx context.Context, j *installJob, prefix string, update bool) error {
+	if !update {
+		if bundled, err := m.installBundledCodex(ctx, j, prefix); bundled {
+			return err
+		}
+	}
 	apt := filepath.Join(prefix, "bin", "apt-get")
 	opts := []string{"-o", "Acquire::Retries=0", "-o", "Acquire::http::Timeout=25", "-o", "Acquire::https::Timeout=25", "-o", "DPkg::Lock::Timeout=15", "-o", "Dpkg::Options::=--force-confold"}
 	tmp, err := os.MkdirTemp(filepath.Join(prefix, "tmp"), "codex-apt-")
@@ -88,7 +93,13 @@ func (m *Manager) installNativeCodex(ctx context.Context, j *installJob, prefix 
 		if err := m.runLogged(ctx, j, apt, append(append(plan, "--no-download"), packages...)...); err != nil {
 			return fmt.Errorf("could not install the downloaded package (check storage and the apt log above): %w", err)
 		}
-		return m.verifyNativeCodex(ctx, j, filepath.Join(prefix, "bin", "codex"))
+		if err := m.verifyNativeCodex(ctx, j, filepath.Join(prefix, "bin", "codex")); err != nil {
+			return err
+		}
+		if update {
+			m.retireBundledCodex(j)
+		}
+		return nil
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -117,10 +128,8 @@ func (m *Manager) fetchCodexPackages(parent context.Context, j *installJob, pref
 			<-done
 			return parent.Err()
 		case now := <-ticker.C:
-			entries, err := os.ReadDir(partial)
-			if err != nil {
-				continue
-			} // apt's network timeout still applies to custom caches
+			// An absent or unreadable cache is not evidence of progress.
+			entries, _ := os.ReadDir(partial)
 			var size int64
 			for _, f := range entries {
 				if fi, err := f.Info(); err == nil && fi.Mode().IsRegular() {

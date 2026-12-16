@@ -25,7 +25,7 @@ import (
 )
 
 // Installing Codex from the app:
-//   - native Termux: the Termux package (`pkg install codex`), a normal Android build kept up to date by Termux;
+//   - native Termux: the bundled offline runtime when available, otherwise the Termux package;
 //   - Linux (the phone's rooted Ubuntu chroot, a server) and macOS: Codex's own installer
 //     (chatgpt.com/codex/install.sh). It installs the whole package (codex, its ripgrep, its bwrap sandbox, the exec
 //     server, the code-mode host) into ~/.codex/packages/standalone with ~/.local/bin/codex linked to it (on macOS
@@ -205,7 +205,7 @@ func (m *Manager) runLoggedEnv(ctx context.Context, j *installJob, env []string,
 	cmd := m.command(ctx, bin, args...)
 	// apt's HTTPS helpers inherit the log pipe. A stalled helper must not keep
 	// the scanner (and the entire job) alive after its parent is cancelled.
-	if filepath.Base(bin) == "apt-get" {
+	if filepath.Base(bin) == "apt-get" || filepath.Base(bin) == "bash" {
 		procgroup.Setup(cmd)
 		cmd.Cancel = func() error {
 			procgroup.Terminate(cmd.Process.Pid, true)
@@ -222,6 +222,9 @@ func (m *Manager) runLoggedEnv(ctx context.Context, j *installJob, env []string,
 	if err := cmd.Start(); err != nil {
 		return err
 	}
+	// Even an escaped helper holding the output pipe cannot pin the job forever.
+	stopClose := context.AfterFunc(ctx, func() { _ = out.Close() })
+	defer stopClose()
 	sc := bufio.NewScanner(out)
 	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	for sc.Scan() {

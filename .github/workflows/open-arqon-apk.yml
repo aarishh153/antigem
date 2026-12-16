@@ -33,6 +33,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
         with:
           cache-read-only: true
+      - name: Bundle hash-checked offline Codex for Android ARM64
+        run: |
+          python3 scripts/codex/test_install.py
+          python3 scripts/codex/bundle.py app/src/main/assets/codex-arm64.sh
       - name: Prepare signing for this build
         env:
           SIGNING_STORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -81,9 +85,10 @@ jobs:
           grep -q '^launchable-activity:' "$RUNNER_TEMP/badging"
           unzip -tq "$apk"
           unzip -Z1 "$apk" > "$RUNNER_TEMP/entries"
-          for asset in assets/bin/am.apk assets/bin/agy_ide_bridge.xz assets/glibc-min-arm64.tar.xz; do
+          for asset in assets/codex-arm64.sh assets/bin/am.apk assets/bin/agy_ide_bridge.xz assets/glibc-min-arm64.tar.xz; do
             grep -Fxq "$asset" "$RUNNER_TEMP/entries"
           done
+          unzip -p "$apk" assets/codex-arm64.sh | cmp - app/src/main/assets/codex-arm64.sh
           sha256sum "$apk" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "apk=$apk" >> "$GITHUB_OUTPUT"
       - name: Upload verified APK without ZIP

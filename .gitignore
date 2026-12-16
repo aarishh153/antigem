@@ -34,6 +34,7 @@ gemini-server
 *.test
 termux-daemon/daemon
 termux-daemon/server
+app/src/main/assets/codex-arm64.sh
 app/src/main/assets/bin/agy_ide_bridge
 app/src/main/assets/bin/agy_ide_bridge.xz
 app/src/main/assets/bin/netcap.xz

@@ -273,6 +273,9 @@ class LocalPtySession(
                 if (envMap["LS_COLORS"].isNullOrEmpty()) envMap["LS_COLORS"] = TERMINAL_LS_COLORS
                 envMap["TERMUX_VERSION"] = "0.118.0"
                 envMap["TERMUX_MAIN_PACKAGE_NAME"] = context.packageName
+                if (id == "server-runner-pty" && context.packageName == "open.arqon" && android.os.Build.SUPPORTED_ABIS.firstOrNull() == "arm64-v8a") {
+                    envMap["OPEN_ARQON_CODEX_APK"] = context.applicationInfo.sourceDir
+                }
                 envMap["TERMUX_APK_RELEASE"] = "GITHUB"
                 envMap["TERMUX_APP_PID"] = "${android.os.Process.myPid()}"
                 envMap["TERMUX__USER_ID"] = "0"
