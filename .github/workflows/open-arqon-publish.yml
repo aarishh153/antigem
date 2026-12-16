@@ -1,0 +1,78 @@
+name: Open Arqon release
+
+# Build-only requests and edits to the workflow do not publish anything.
+on:
+  push:
+    branches: [refactor/strip-features-and-agents]
+    paths: [.github/open-arqon-release.json]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: open-arqon-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check tests and original ARM artifact
+    if: github.repository == 'aarishh153/antigem' && github.actor_id == '202037109' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    outputs:
+      mode: ${{ steps.validate.outputs.mode }}
+      input_hash: ${{ steps.validate.outputs.input_hash }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Match release request, source, tests, digest and Android identity
+        id: validate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/open_arqon_release.sh check
+
+  publish:
+    name: Sign and publish the verified APK
+    needs: check
+    if: needs.check.outputs.mode == 'publish'
+    environment: open-arqon-release
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Recheck request and fetch the same immutable input
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_HASH: ${{ needs.check.outputs.input_hash }}
+        run: bash scripts/open_arqon_release.sh prepare
+      - name: Sign with the permanent certificate
+        shell: bash
+        env:
+          STORE: ${{ secrets.OPEN_ARQON_P12_BASE64 }}
+          PASSWORD: ${{ secrets.OPEN_ARQON_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          if [[ -z "$STORE" || -z "$PASSWORD" ]]; then
+            echo "::error::Configure both signing secrets in the open-arqon-release environment."
+            exit 1
+          fi
+          keys=$(mktemp -d "$RUNNER_TEMP/arqon-keys.XXXXXXXX")
+          trap 'rm -rf -- "$keys"' EXIT
+          printf '%s' "$STORE" | base64 --decode > "$keys/release.p12"
+          printf '%s' "$PASSWORD" > "$keys/password"
+          unset STORE PASSWORD
+          bash scripts/sign_open_arqon.sh "$INPUT_APK" "$SIGNED_APK" "$keys/release.p12" "$keys/password"
+      - name: Publish and test the public download used by the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_HASH: ${{ needs.check.outputs.input_hash }}
+        run: bash scripts/open_arqon_release.sh publish
