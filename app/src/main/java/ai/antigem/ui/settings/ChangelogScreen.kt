@@ -360,39 +360,3 @@ private fun OriginMarker(firstDate: String?, railColor: Color) {
         }
     }
 }
-
-/** The About page's entry to the changelog: this version's first changes and a link to every version. */
-@Composable
-internal fun WhatsNewCard(onClick: () -> Unit) {
-    val versions = remember { Changelog.versions }
-    val current = remember { versions.firstOrNull { it.isInstalled } ?: versions.firstOrNull() } ?: return
-    val primary = MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(22.dp)
-    Surface(
-        shape = shape,
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth().arqonGlass(shape)
-    ) {
-        Column(Modifier.clickable(onClick = onClick).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(primary.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.NewReleases, null, tint = primary, modifier = Modifier.size(21.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(L.settings.changelog.whatsNewInVVersionname(current.versionName), fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-                    current.dateLabel?.let { Text(it, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
-                Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            current.lines.take(2).forEach { line -> ChangeRow(line.text, line.kind) }
-            Text(
-                L.settings.changelog.seeAllVersionscountVersions(versions.size),
-                fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = primary
-            )
-        }
-    }
-}
