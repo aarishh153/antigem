@@ -167,6 +167,9 @@ fun CodexSettingsScreen(
     val mode by backend.prefs.permissionMode.collectAsState()
     val job by backend.cliJob.collectAsState()
     val jobRunning = job?.running == true
+    val bundled = status?.offline_install == true
+    val offlineJob = bundled && job?.kind == "install"
+    val step = if (offlineJob) job?.offlineStep ?: 0 else 0
     var loading by remember { mutableStateOf(false) }
     var restarting by remember { mutableStateOf(false) }
     val remote = ai.antigem.data.preferences.AuthPreferences.currentRemoteMode
@@ -204,15 +207,18 @@ fun CodexSettingsScreen(
                         .joinToString(" · ").ifBlank { state.label },
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
-                status?.binary?.let {
+                status?.binary?.takeUnless { bundled }?.let {
                     Spacer(Modifier.height(4.dp))
                     Text(it, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
                 }
-                if (state == CodexState.NOT_INSTALLED) {
+                if (state == CodexState.NOT_INSTALLED && status?.installed != true) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        if (status?.termux_package == true) L.codex.settings.codexIsNotInstalledOnThis
-                        else L.codex.settings.codexIsNotInstalledOnThe,
+                        when {
+                            bundled -> L.codex.settings.offlineInstall
+                            status?.termux_package == true -> L.codex.settings.codexIsNotInstalledOnThis
+                            else -> L.codex.settings.codexIsNotInstalledOnThe
+                        },
                         fontSize = 12.5.sp, lineHeight = 17.sp
                     )
                 }
@@ -225,6 +231,9 @@ fun CodexSettingsScreen(
                     val latest = job?.log?.trimEnd()?.substringAfterLast('\n').orEmpty()
                     Text(
                         when {
+                            step == 1 -> L.codex.settings.checkingPackage
+                            step == 2 -> L.codex.settings.extractingPackage
+                            step == 3 -> L.codex.settings.verifyingCli
                             latest.startsWith("Downloading •") || latest.startsWith("Preparing Codex") -> latest
                             job?.kind == "install" -> L.common.installing
                             job?.kind == "update" -> L.common.checking
@@ -232,9 +241,10 @@ fun CodexSettingsScreen(
                         },
                         fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary
                     )
-                } else if (state == CodexState.NOT_INSTALLED) {
+                } else if (state == CodexState.NOT_INSTALLED && status?.installed != true) {
                     Button(
                         onClick = { backend.startCliJob("install") },
+                        modifier = if (bundled) Modifier.fillMaxWidth() else Modifier,
                         enabled = !jobRunning,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
@@ -264,9 +274,29 @@ fun CodexSettingsScreen(
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                 }
             }
+            if (step > 0) {
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (index in 1..3) {
+                        Spacer(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(4.dp)).background(
+                            if (index <= step) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+                        ))
+                    }
+                }
+            }
             job?.let { j ->
+                if (offlineJob && j.running) return@let
                 Spacer(Modifier.height(8.dp))
+                if (offlineJob && j.exit_code == 0) {
+                    if (status?.installed == true) {
+                        Text(L.codex.settings.installVerified, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                    return@let
+                }
                 Text(
+                    if (offlineJob && j.exit_code != null) L.codex.settings.installRetry else
                     (when (j.kind) { "update" -> L.common.update; "uninstall" -> L.common.uninstall; else -> L.common.install }) + ": " + when {
                         j.running -> "running…"
                         j.exit_code == null -> "connection lost"
@@ -280,13 +310,13 @@ fun CodexSettingsScreen(
                     OutlinedButton(onClick = { backend.refreshCliJob() }) { Text("Reconnect") }
                 }
                 if (j.log.isNotBlank()) Text(
-                    j.log.trim().lines().takeLast(14).joinToString("\n"),
+                    j.log.trim().lines().filterNot { it.startsWith("$ ") }.takeLast(14).joinToString("\n"),
                     fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, lineHeight = 14.sp,
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)).padding(8.dp)
                 )
             }
-            Text(
+            if (!jobRunning && status?.installed == true) Text(
                 L.codex.settings.restartingEndsRepliesThatAreRunning,
                 fontSize = 11.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), modifier = Modifier.padding(top = 8.dp)
             )
@@ -297,7 +327,7 @@ fun CodexSettingsScreen(
         }
 
         // ---- account
-        if (page == CodexSettingsPage.ACCOUNT) ClaudeCard {
+        if (page == CodexSettingsPage.ACCOUNT && !(jobRunning && job?.kind == "install")) ClaudeCard {
             val apiKeyAuth = account?.isApiKey == true
             val usingCustomApi = account == null && state.isReadyViaApi(null, providers.any { it.models.isNotEmpty() })
             Row(verticalAlignment = Alignment.CenterVertically) {

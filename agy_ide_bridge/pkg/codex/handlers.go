@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -69,7 +70,7 @@ func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *Manager) handleStatus(w http.ResponseWriter, r *http.Request) {
-	resp := map[string]interface{}{"success": true, "termux_package": m.termuxNative()}
+	resp := map[string]interface{}{"success": true, "termux_package": m.termuxNative(), "offline_install": os.Getenv("OPEN_ARQON_CODEX_APK") != ""}
 	bin, err := m.ResolveBinary()
 	if err != nil {
 		resp["installed"] = false
@@ -77,9 +78,16 @@ func (m *Manager) handleStatus(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
+	version := m.Version(bin)
+	if m.incompleteBundle(bin, version) {
+		resp["installed"] = false
+		resp["error"] = "Incomplete Codex installation. Tap Install Codex to repair it."
+		writeJSON(w, http.StatusOK, resp)
+		return
+	}
 	resp["installed"] = true
 	resp["binary"] = bin
-	resp["version"] = m.Version(bin)
+	resp["version"] = version
 	m.mu.Lock()
 	running := m.proc != nil && m.proc.alive() && m.starting == nil
 	resp["starting"] = m.starting != nil

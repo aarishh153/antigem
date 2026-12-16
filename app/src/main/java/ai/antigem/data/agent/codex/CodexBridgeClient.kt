@@ -47,7 +47,9 @@ data class CodexStatus(
     val logs: List<String>? = null,
     val uptime_seconds: Long? = null,
     /** Codex comes from the Termux package repository (`pkg install codex`). */
-    val termux_package: Boolean = false
+    val termux_package: Boolean = false,
+    /** The running bridge has access to the signed APK's offline Codex bundle. */
+    val offline_install: Boolean = false
 )
 
 /** An install / update of Codex running on the bridge (its log grows while it runs). */
@@ -57,7 +59,16 @@ data class CodexCliJob(
     val running: Boolean = false,
     val exit_code: Int? = null,
     val log: String = ""
-)
+) {
+    // Derive the step from the complete job history so reopening Settings resumes at the current step.
+    val offlineStep: Int
+        get() = when {
+            kind != "install" || !running -> 0
+            "Checking Codex version and app-server" in log -> 3
+            "Extracting Codex," in log -> 2
+            else -> 1
+        }
+}
 
 @Serializable
 private data class CliJobResponse(val success: Boolean = false, val error: String? = null, val job: CodexCliJob? = null)

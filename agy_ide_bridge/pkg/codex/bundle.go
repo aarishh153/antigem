@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
@@ -27,19 +26,20 @@ func (m *Manager) installBundledCodex(ctx context.Context, j *installJob, prefix
 	}
 	defer apk.Close()
 	src, err := apk.Open("assets/codex-arm64.sh")
-	if errors.Is(err, fs.ErrNotExist) {
-		return false, nil
-	}
 	if err != nil {
-		return true, err
+		return true, fmt.Errorf("read the offline Codex package from the installed APK: %w", err)
 	}
 	defer src.Close()
 	j.logf("Preparing Codex from this APK (offline)…")
-	out, err := os.CreateTemp(filepath.Join(prefix, "tmp"), "codex-offline-*.sh")
+	tmp, err := os.MkdirTemp(filepath.Join(prefix, "tmp"), "codex-offline-")
 	if err != nil {
 		return true, err
 	}
-	defer os.Remove(out.Name())
+	defer os.RemoveAll(tmp)
+	out, err := os.OpenFile(filepath.Join(tmp, "install.sh"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return true, err
+	}
 	_, copyErr := io.Copy(out, src)
 	closeErr := out.Close()
 	if err := errors.Join(copyErr, closeErr); err != nil {
@@ -47,7 +47,11 @@ func (m *Manager) installBundledCodex(ctx context.Context, j *installJob, prefix
 	}
 	install, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	if err := m.runLogged(install, j, filepath.Join(prefix, "bin", "bash"), out.Name()); err != nil {
+	env := []string{"HOME=" + m.HomeDir, "PREFIX=" + prefix, "PATH=" + filepath.Join(prefix, "bin") + ":/system/bin:" + os.Getenv("PATH"), "BASH_ENV="}
+	if err := m.runLoggedEnv(install, j, env, filepath.Join(prefix, "bin", "bash"), out.Name(), tmp); err != nil {
+		if install.Err() != nil {
+			return true, fmt.Errorf("Codex setup timed out. Check free storage and retry: %w", install.Err())
+		}
 		return true, fmt.Errorf("offline Codex installation failed: %w", err)
 	}
 	launcher := filepath.Join(m.HomeDir, ".local", "bin", "codex")
@@ -62,6 +66,21 @@ func (m *Manager) installBundledCodex(ctx context.Context, j *installJob, prefix
 		return true, fmt.Errorf("Codex installed at %s, but the selected Codex path is %s", launcher, bin)
 	}
 	return true, nil
+}
+
+// A managed launcher can survive a restore without the host or its private libraries.
+// In that case show Install again instead of trying to update via apt.
+func (m *Manager) incompleteBundle(bin, version string) bool {
+	if os.Getenv("OPEN_ARQON_CODEX_APK") == "" {
+		return false
+	}
+	dir := filepath.Join(m.HomeDir, ".codex", "packages", "open-arqon-0.177.4")
+	target, err := os.Readlink(bin)
+	if err != nil || !cliutil.SamePath(target, filepath.Join(dir, "launch")) {
+		return false
+	}
+	return version == "" || !isExecutable(filepath.Join(dir, "bin", codeModeHostName)) ||
+		!cliutil.Exists(filepath.Join(dir, "lib", "libssl.so.4")) || !cliutil.Exists(filepath.Join(dir, "lib", "libcrypto.so.4"))
 }
 
 // Only retire our own launcher after a verified apt upgrade. Otherwise PATH

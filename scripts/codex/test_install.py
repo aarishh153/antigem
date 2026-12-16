@@ -54,6 +54,31 @@ esac
             self.assertEqual(result.returncode, 0, result)
             self.assertTrue(self.launcher.is_symlink())
 
+    def test_resume_after_interrupted_activation(self):
+        self.assertEqual(self.install().returncode, 0)
+        self.launcher.unlink()
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result)
+        self.assertTrue(self.launcher.is_symlink())
+
+    def test_repair_only_managed_runtime(self):
+        self.assertEqual(self.install().returncode, 0)
+        runtime = self.launcher.resolve().parent
+        (runtime / "bin/codex-code-mode-host").unlink()
+        settings = self.home / ".codex/config.toml"
+        settings.write_text("original")
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result)
+        self.assertTrue((runtime / "bin/codex-code-mode-host").is_file())
+        self.assertEqual(settings.read_text(), "original")
+
+    def test_unowned_directory_is_preserved(self):
+        dest = self.home / ".codex/packages/open-arqon-0.177.4"
+        dest.mkdir(parents=True)
+        (dest / "file").write_text("user")
+        self.assertNotEqual(self.install().returncode, 0)
+        self.assertEqual((dest / "file").read_text(), "user")
+
     def test_damaged_payload(self):
         self.script.write_bytes(self.script.read_bytes()[:-10])
         self.assertIn("Damaged", self.install().stderr)

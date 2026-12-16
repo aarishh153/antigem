@@ -74,8 +74,19 @@ func TestBundleFailureIsNotSuccessOrAnEndlessRetry(t *testing.T) {
 	}
 }
 
+func TestMissingAdvertisedBundleNeverHangsOnApt(t *testing.T) {
+	prefix, m, j := bundleFixture(t, "")
+	if err := m.installNativeCodex(t.Context(), j, prefix, false); err == nil {
+		t.Fatal("reported success")
+	}
+	if _, err := os.Stat(filepath.Join(prefix, "trace")); !os.IsNotExist(err) {
+		t.Fatal("started apt instead of reporting a missing asset")
+	}
+}
+
 func TestUnbundledBuildFallsBackToApt(t *testing.T) {
 	prefix, m, j := bundleFixture(t, "")
+	t.Setenv("OPEN_ARQON_CODEX_APK", "")
 	if err := m.installNativeCodex(t.Context(), j, prefix, false); err == nil {
 		t.Fatal("reported success")
 	}
@@ -114,5 +125,36 @@ func TestTermuxUpdateKeepsOfflineCopyUntilVerified(t *testing.T) {
 				t.Fatalf("unexpected path after update %s: %v", p, e)
 			}
 		}
+	}
+}
+
+func TestRestoredBundleWithMissingHelperIsRepairable(t *testing.T) {
+	_, m, _ := bundleFixture(t, "")
+	dir := filepath.Join(m.HomeDir, ".codex/packages/open-arqon-0.177.4")
+	link := filepath.Join(m.HomeDir, ".local/bin/codex")
+	for _, path := range []string{filepath.Dir(link), filepath.Join(dir, "bin"), filepath.Join(dir, "lib")} {
+		if err := os.MkdirAll(path, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, file := range []string{"launch", "lib/libssl.so.4", "lib/libcrypto.so.4"} {
+		if err := os.WriteFile(filepath.Join(dir, file), nil, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(dir, "launch"), link); err != nil {
+		t.Fatal(err)
+	}
+	if !m.incompleteBundle(link, "0.177.4") {
+		t.Fatal("missing code-mode host not detected")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "bin", codeModeHostName), nil, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if m.incompleteBundle(link, "0.177.4") || !m.incompleteBundle(link, "") {
+		t.Fatal("runtime health check failed")
+	}
+	if m.incompleteBundle("/unrelated/cli", "") {
+		t.Fatal("unrelated CLI treated as bundle")
 	}
 }

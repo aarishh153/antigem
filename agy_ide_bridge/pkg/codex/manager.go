@@ -224,6 +224,10 @@ func (m *Manager) termuxNative() bool {
 	if prefix == "" {
 		return false
 	}
+	// The bundled CLI needs no apt index or package manager detection.
+	if os.Getenv("OPEN_ARQON_CODEX_APK") != "" {
+		return true
+	}
 	if _, err := os.Stat("/etc/os-release"); err == nil {
 		return false
 	}
@@ -267,6 +271,9 @@ func (m *Manager) ResolveBinary() (string, error) {
 		if fi, err := os.Stat(c); err == nil && !fi.IsDir() {
 			return c, nil
 		}
+	}
+	if os.Getenv("OPEN_ARQON_CODEX_APK") != "" {
+		return "", fmt.Errorf("%w (tap Install Codex in Settings → Codex → Account & CLI)", errNotInstalled)
 	}
 	if m.termuxNative() {
 		return "", fmt.Errorf("%w (install it with `pkg install codex`, or pass --codex-bin)", errNotInstalled)
