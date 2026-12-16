@@ -1,13 +1,11 @@
 package ai.antigem.ui.chat
 
 import ai.antigem.i18n.L
-import ai.antigem.theme.ClaudeTerracotta
 import ai.antigem.theme.arqonGlass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -18,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -269,8 +268,7 @@ fun PromptNavigator(
 }
 
 /**
- * The Prompts chip in the agents' chip rows (last: rarely used, a swipe away): tap for the list of the user's
- * prompts, long press for the previous / next arrows. Shown while the chat has rows ([PromptNavigator] says so).
+ * Tap for a list of prompts, long press for previous / next. Available while the chat has rows.
  */
 @Composable
 fun PromptsChip(inRail: Boolean = false) {
@@ -311,29 +309,32 @@ private fun PromptArrows(
     val p = position
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 6.dp,
-        shadowElevation = 6.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+        shape = CircleShape,
+        shadowElevation = 6.dp
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.arqonGlass(CircleShape, raised = true).padding(horizontal = 2.dp)) {
             ArrowButton(Icons.Filled.KeyboardArrowUp, L.chat.promptNav.previousPrompt, enabled = p.previousRow >= 0) { onJump(p.previousRow) }
             // above the first prompt counts as the first (a date row can sit before it)
             val shown = if (p.total == 0) 0 else p.current.coerceAtLeast(1)
             val label = L.chat.promptNav.promptOf(shown, p.total)
-            Text(
-                text = "$shown/${p.total}",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
+                    .weight(1f, fill = false)
                     .a11yMinTouchTarget(LocalTalkBackOn.current)
-                    .clip(RoundedCornerShape(8.dp))
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = L.chat.promptNav.yourPrompts, onClick = onOpenList)
                     .semantics { contentDescription = label }
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
-            )
+            ) {
+                val accent = MaterialTheme.colorScheme.primary
+                Text("$shown/${p.total}", fontFamily = FontFamily.Monospace, fontSize = 13.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontWeight = FontWeight.SemiBold, color = accent,
+                    modifier = Modifier.background(accent.copy(alpha = 0.12f), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 5.dp))
+            }
             ArrowButton(Icons.Filled.KeyboardArrowDown, L.chat.promptNav.nextPrompt, enabled = p.nextRow >= 0) { onJump(p.nextRow) }
             ArrowButton(Icons.Filled.Close, L.chat.promptNav.closeArrows, enabled = true, iconSize = 16, onClick = onClose)
         }
@@ -352,14 +353,14 @@ private fun ArrowButton(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .a11yMinTouchTarget(LocalTalkBackOn.current)
-            .size(36.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = if (enabled) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+            tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
             modifier = Modifier.size(iconSize.dp)
         )
     }
