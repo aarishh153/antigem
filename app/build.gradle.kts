@@ -162,9 +162,9 @@ android {
     signingConfigs {
         create("release") {
             storeFile = file("release.jks")
-            storePassword = "123456"
-            keyAlias = "antigem"
-            keyPassword = "123456"
+            storePassword = project.providers.environmentVariable("RELEASE_STORE_PASSWORD").orNull
+            keyAlias = project.providers.environmentVariable("RELEASE_KEY_ALIAS").getOrElse("antigem")
+            keyPassword = project.providers.environmentVariable("RELEASE_KEY_PASSWORD").orNull ?: storePassword
         }
     }
 
@@ -185,7 +185,10 @@ android {
             buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("release")}")
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            // The Open Arqon workflow signs only after checking the built package.
+            if (project.providers.gradleProperty("arqonExternalSigning").orNull != "true") {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

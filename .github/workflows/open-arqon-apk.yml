@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   apk:
-    name: Build and verify Android ARM release
+    name: Build and check Android ARM release
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -37,31 +37,11 @@ jobs:
         run: |
           python3 scripts/codex/test_install.py
           python3 scripts/codex/bundle.py app/src/main/assets/codex-arm64.sh
-      - name: Prepare signing for this build
-        env:
-          SIGNING_STORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          if [[ -n "$SIGNING_STORE" ]]; then
-            printf '%s' "$SIGNING_STORE" | base64 --decode > app/release.jks
-            echo "Signing with configured release keystore"
-          else
-            # Match the app's existing Gradle signing configuration. Never upload the key.
-            keytool -genkeypair -keystore app/release.jks -storetype JKS -alias antigem \
-              -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Open Arqon Personal Build" \
-              -storepass 123456 -keypass 123456 -noprompt
-            echo "::warning::No release keystore configured. Signed with a one-time key. Future APKs signed differently cannot update this install."
-          fi
-      - name: Assemble optimized ARM APK
+      - name: Assemble optimized ARM APK for separate signing
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease -Pabi=arm64 -Pchroot=false --max-workers=3 --no-configuration-cache --stacktrace
-      - name: Remove signing material
-        if: always()
-        run: rm -f app/release.jks
-      - name: Verify signature, app identity, ABI and packaged tools
+          ./gradlew :app:assembleRelease -ParqonExternalSigning=true -Pabi=arm64 -Pchroot=false --max-workers=3 --no-configuration-cache --stacktrace
+      - name: Verify unsigned package, identity, ABI and bundled tools
         id: verify
         shell: bash
         run: |
@@ -69,16 +49,21 @@ jobs:
           tools="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           tools="$(dirname "$tools")"
           version="$(python3 scripts/release_version.py name)"
-          file="Open-Arqon-v${version}-arm64.apk"
+          file="Open-Arqon-v${version}-arm64.apk.unsigned"
           mkdir -p output
           apks=(app/build/outputs/apk/release/*.apk)
           test "${#apks[@]}" = 1
           cp "${apks[0]}" "output/$file"
           apk="output/$file"
-          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          if "$tools/apksigner" verify "$apk" >/dev/null 2>&1; then
+            echo "::error::Expected an unsigned build"
+            exit 1
+          fi
+          "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging"
           grep -E '^(package:|sdkVersion:|targetSdkVersion:|application-label:|native-code:|launchable-activity:)' "$RUNNER_TEMP/badging"
           grep -Fq "package: name='open.arqon'" "$RUNNER_TEMP/badging"
+          grep -Fq "versionCode='$(python3 scripts/release_version.py code)'" "$RUNNER_TEMP/badging"
           grep -Fq "versionName='$version'" "$RUNNER_TEMP/badging"
           grep -Eq "^application(-label:|: label=)'Open Arqon" "$RUNNER_TEMP/badging"
           grep -Eq "^native-code:.*'arm64-v8a'" "$RUNNER_TEMP/badging"
@@ -91,13 +76,39 @@ jobs:
           unzip -p "$apk" assets/codex-arm64.sh | cmp - app/src/main/assets/codex-arm64.sh
           sha256sum "$apk" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "apk=$apk" >> "$GITHUB_OUTPUT"
-      - name: Upload verified APK without ZIP
+      - name: Sign only with the pinned release identity when configured
+        id: sign
+        shell: bash
+        env:
+          STORE: ${{ secrets.OPEN_ARQON_P12_BASE64 }}
+          PASSWORD: ${{ secrets.OPEN_ARQON_P12_PASSWORD }}
+          INPUT: ${{ steps.verify.outputs.apk }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$STORE" && -z "$PASSWORD" ]]; then
+            echo "External signing required. This intermediate file is not installable." >> "$GITHUB_STEP_SUMMARY"
+            echo "path=$INPUT" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [[ -n "$STORE" && -n "$PASSWORD" ]] || { echo "::error::Incomplete signing configuration"; exit 1; }
+          keys=$(mktemp -d "$RUNNER_TEMP/arqon.XXXXXX")
+          trap 'rm -rf -- "$keys"' EXIT
+          printf '%s' "$STORE" | base64 --decode > "$keys/release.p12"
+          printf '%s' "$PASSWORD" > "$keys/password"
+          unset STORE PASSWORD
+          export ANDROID_BUILD_TOOLS="$(dirname "$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)")"
+          signed="${INPUT%.unsigned}"
+          bash scripts/sign_open_arqon.sh "$INPUT" "$signed" "$keys/release.p12" "$keys/password"
+          sha256sum "$signed" >> "$GITHUB_STEP_SUMMARY"
+          echo "path=$signed" >> "$GITHUB_OUTPUT"
+      - name: Upload checked output without ZIP
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          path: ${{ steps.verify.outputs.apk }}
+          path: ${{ steps.sign.outputs.path }}
           archive: false
           if-no-files-found: error
           retention-days: 90
-      - name: Show download link
-        run: echo '[Download Open Arqon APK](${{ steps.upload.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
+      - name: Show build artifact
+        run: echo '[Build artifact](${{ steps.upload.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
