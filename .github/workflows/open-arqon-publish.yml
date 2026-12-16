@@ -48,11 +48,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Recheck request and fetch the same immutable input
+        id: prepare
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_HASH: ${{ needs.check.outputs.input_hash }}
         run: bash scripts/open_arqon_release.sh prepare
       - name: Sign with the permanent certificate
+        if: steps.prepare.outputs.signing == 'github'
         shell: bash
         env:
           STORE: ${{ secrets.OPEN_ARQON_P12_BASE64 }}

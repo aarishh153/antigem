@@ -75,6 +75,46 @@ verify_signature() {
   grep -q '^Verified using v2 ' "$work/schemes"
   grep -q '^Verified using v3 ' "$work/schemes"
 }
+# A phone-signed request refers only to public signature data. The blob is the
+# base64 text of a zstd patch against this exact artifact, never a signing key.
+signing=github
+if jq -e 'has("signature_blob") or has("signed_sha256")' "$request" >/dev/null; then
+  signing=phone
+  blob=$(jq -er .signature_blob "$request")
+  expected=$(jq -er .signed_sha256 "$request")
+  [[ "$blob" =~ ^[0-9a-f]{40}$ && "$expected" =~ ^[0-9a-f]{64}$ ]]
+  jq -e '.commit != "current"' "$request" >/dev/null
+fi
+restore_signed_apk() {
+  gh api "$api/git/blobs/$blob" --jq .content | base64 -d > "$work/signature.b64"
+  [[ "$(git hash-object "$work/signature.b64")" == "$blob" ]] || die "Signature blob mismatch"
+  base64 -d "$work/signature.b64" > "$work/signature.zst"
+  zstd -dq -M256M --patch-from="$input" "$work/signature.zst" -o "$signed"
+  echo "$expected  $signed" | sha256sum -c -
+  # Android signatures may change the signing block and ZIP directory offset,
+  # but every APK entry must remain byte-for-byte identical to the CI build.
+  python3 - "$input" "$signed" <<'PYTHON'
+import sys
+from zipfile import ZipFile
+
+with ZipFile(sys.argv[1]) as before, ZipFile(sys.argv[2]) as after:
+    if before.namelist() != after.namelist():
+        raise SystemExit("Unexpected change to APK entries")
+    for a, b in zip(before.infolist(), after.infolist()):
+        if a.file_size != b.file_size or a.CRC != b.CRC:
+            raise SystemExit("APK entry metadata differs")
+        with before.open(a) as original, after.open(b) as result:
+            while True:
+                data = original.read(1024 * 1024)
+                if data != result.read(1024 * 1024):
+                    raise SystemExit("APK entry bytes differ")
+                if not data:
+                    break
+    print(f"All {len(before.infolist())} entries match the original build.")
+PYTHON
+  verify_signature "$signed"
+  verify_apk "$signed"
+}
 if [[ "$phase" != publish ]]; then
   # CI and the APK builder run independently. Only the latest run of each counts.
   for n in {1..180}; do
@@ -107,7 +147,9 @@ if [[ "$phase" != publish ]]; then
   echo "$digest  $input" | sha256sum -c -
   verify_apk "$input"
   if "$tools/apksigner" verify "$input" >/dev/null 2>&1; then die "Input must be unsigned"; fi
+  if [[ "$signing" == phone ]]; then restore_signed_apk; fi
   guard
+  printf 'signing=%s\n' "$signing" >> "$GITHUB_OUTPUT"
   printf 'mode=%s\ninput_hash=%s\n' "$mode" "$digest" >> "$GITHUB_OUTPUT"
   printf 'ANDROID_BUILD_TOOLS=%s\nINPUT_APK=%s\nSIGNED_APK=%s\n' "$tools" "$input" "$signed" >> "$GITHUB_ENV"
   printf 'Verified **%s** (%s), commit `%s`, artifact %s. Mode **%s**.\n' "$version" "$code" "$source_sha" "$artifact" "$mode" >> "$GITHUB_STEP_SUMMARY"
@@ -117,6 +159,7 @@ echo "$INPUT_HASH  $input" | sha256sum -c -
 verify_apk "$signed"
 verify_signature "$signed"
 sha=$(sha256sum "$signed" | cut -d' ' -f1)
+if [[ "$signing" == phone && "$sha" != "$expected" ]]; then die "Signed APK changed"; fi
 python3 scripts/release_version.py changelog > "$work/notes.md"
 printf '\nSHA-256 `%s`\n' "$sha" >> "$work/notes.md"
 flags=()
@@ -137,6 +180,7 @@ jq -e --arg url "$url" --arg channel "$channel" '
 curl --retry 6 --retry-all-errors -fsSIL "$url" -o /dev/null
 curl --retry 6 --retry-all-errors -fsSL "$url" -o "$work/public.apk"
 cmp "$signed" "$work/public.apk"
+sha256sum "$work/public.apk"
 verify_signature "$work/public.apk"
 verify_apk "$work/public.apk"
 curl --retry 5 --retry-all-errors -fsSL -H 'Cache-Control: no-cache' \
