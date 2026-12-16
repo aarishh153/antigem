@@ -1154,11 +1154,10 @@ class MainActivity : ComponentActivity() {
                                 // The start-up notices, one at a time, a moment apart, never over another dialog (and never during
                                 // the first setup, which is on screen instead): the app's update, beta updates turned off, the
                                 // settings file rebuilt, the community language's update, then the ones for people who used the
-                                // app before the setup existed: the security review and the Terminal icon. When none is open or
+                                // app before the setup existed: the Terminal icon. When none is open or
                                 // waiting the app is "quiet" (StartupGate): the agy update question and the menu tip wait for that.
                                 val noticeScope = rememberCoroutineScope()
                                 val prefsForNotices = chatViewModel.authPreferences
-                                val securityReviewDone by prefsForNotices.hasCompletedSecurityReview.collectAsState(initial = true)
                                 val launcherQuestionDone by prefsForNotices.hasSeenTerminalLauncherOnboarding.collectAsState(initial = true)
                                 // answered now (their saved flag follows a moment later)
                                 var answeredNotices by remember { mutableStateOf(emptySet<String>()) }
@@ -1169,7 +1168,6 @@ class MainActivity : ComponentActivity() {
                                     showBetaOffNotice -> "beta_off"
                                     settingsResetNotice -> "settings_reset"
                                     languageUpdateOffer != null -> "language"
-                                    !securityReviewDone && "security" !in answeredNotices -> "security"
                                     !launcherQuestionDone && "terminal_icon" !in answeredNotices -> "terminal_icon"
                                     else -> null
                                 }
@@ -1213,12 +1211,6 @@ class MainActivity : ComponentActivity() {
                                             onDone = { ai.antigem.i18n.LanguageUpdateCheck.clear() }
                                         )
                                     }
-                                    "security" -> ai.antigem.ui.onboarding.SecurityReviewDialog(
-                                        onComplete = {
-                                            answeredNotices = answeredNotices + "security"
-                                            noticeScope.launch { prefsForNotices.setHasCompletedSecurityReview(true) }
-                                        }
-                                    )
                                     // the separate Terminal icon became opt-in: asked again once, "hidden" preselected
                                     "terminal_icon" -> ai.antigem.ui.onboarding.TerminalLauncherOnboardingDialog(
                                         initialEnabled = remember { ai.antigem.data.preferences.TerminalLauncherManager.isLauncherEnabled(this@MainActivity) },

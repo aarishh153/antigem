@@ -8517,7 +8517,7 @@
     "settings.developer.replaySetupConfirm": "Settings closes and the setup opens. Your agents and Terminal icon start as they are now; what you change in it is applied when you finish.",
     "settings.developer.replay": "Replay",
     "settings.developer.resetNotices": "Show one-time notices again",
-    "settings.developer.resetNoticesHint": "The menu tip, the security review and the Terminal icon question show again, one at a time.",
+    "settings.developer.resetNoticesHint": "The menu tip and the Terminal icon question show again, one at a time.",
     "settings.developer.resetNoticesDone": "Done. They show one at a time once Settings is closed.",
     "settings.developer.showAgain": "Show again",
     "settings.developer.restartApp": "Restart app",

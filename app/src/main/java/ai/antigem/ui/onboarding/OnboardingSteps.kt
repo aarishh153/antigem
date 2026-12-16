@@ -53,13 +53,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -353,24 +351,6 @@ internal fun LookStep(
     }
 }
 
-// ------------------------------------------------------------------ safety (already done)
-
-/** Step 5 when the check was already answered (Back from the last page, or the setup opened again): its result. */
-@Composable
-internal fun SafetyDoneStep(result: FirstSetup.Safety, onNext: () -> Unit, onRetake: () -> Unit) {
-    val passed = result == FirstSetup.Safety.PASSED
-    SetupPage(
-        icon = if (passed) Icons.Outlined.VerifiedUser else Icons.Outlined.Shield,
-        tint = if (passed) AppColors.success else AppColors.warning,
-        title = if (passed) L.onboarding.securityReview.passedTitle else L.onboarding.steps.safetySkippedTitle,
-        subtitle = L.onboarding.steps.safetyDoneText,
-        bottom = {
-            SetupPrimaryButton(L.common.continueText, onNext, icon = Icons.AutoMirrored.Filled.ArrowForward)
-            SetupTextButton(L.onboarding.steps.takeAgain, onRetake)
-        }
-    ) {}
-}
-
 // ------------------------------------------------------------------ done
 
 /**
@@ -382,7 +362,6 @@ internal fun DoneStep(
     linux: FirstSetup.Linux?,
     agents: Set<AgentKind>,
     terminalIcon: Boolean,
-    safety: FirstSetup.Safety?,
     finishing: Boolean,
     onFinish: () -> Unit
 ) {
@@ -429,13 +408,6 @@ internal fun DoneStep(
                     )
                     add(Triple(L.settings.dialog.agents, agents.joinToString(", ") { it.label() }, true))
                     add(Triple(L.onboarding.steps.sumTerminalIcon, if (terminalIcon) L.common.on else L.common.off, true))
-                    add(
-                        Triple(
-                            L.onboarding.steps.sumSafety,
-                            if (safety == FirstSetup.Safety.PASSED) L.onboarding.steps.passed else L.onboarding.steps.skipped,
-                            safety == FirstSetup.Safety.PASSED
-                        )
-                    )
                 }
                 rows.forEachIndexed { i, (label, value, ok) ->
                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 2.dp), color = AppColors.border.copy(alpha = 0.4f))

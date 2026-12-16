@@ -1,7 +1,6 @@
 package ai.antigem.ui.onboarding
 
 import ai.antigem.theme.*
-import ai.antigem.R
 import ai.antigem.data.local.BootstrapSource
 import ai.antigem.data.local.LocalEnvironmentManager
 import ai.antigem.data.local.LocalInstallerState
@@ -18,8 +17,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -38,7 +35,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,29 +67,24 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,7 +92,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -117,8 +107,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ai.antigem.ui.components.LocalTalkBackOn
-import ai.antigem.ui.components.a11yMinTouchTarget
 
 /** What the Linux page shows now. */
 private enum class LinuxPhase { UNSUPPORTED, PICK, FINDING, CONFIRM, INSTALLING, DONE, ERROR }
@@ -131,7 +119,7 @@ private fun LocalInstallerState.isInstalling() =
         this is LocalInstallerState.Configuring || this is LocalInstallerState.Verifying
 
 /**
- * The setup's Linux step: how to install AntiGem's Linux (the full environment from GitHub or Hugging Face, a minimal
+ * The setup's Linux step: how to install AntiGem's Linux (the full environment, a minimal
  * base, a ZIP file, or the Ubuntu chroot on rooted phones), its progress, and the result.
  *
  * Skipping is only offered before the install starts (and after it failed): while it installs the page has no buttons
@@ -182,7 +170,6 @@ internal fun LinuxSetupStep(
 
     var source by rememberSaveable { mutableStateOf(SourceKind.FULL) }
     var zipUri by rememberSaveable { mutableStateOf<String?>(null) }
-    var mirror by rememberSaveable { mutableStateOf(RootfsMirror.GITHUB) }
     // the site of the last full download started here (null: the last install was something else)
     var lastMirror by rememberSaveable { mutableStateOf<RootfsMirror?>(null) }
     var showChrootSetup by remember { mutableStateOf(false) }
@@ -194,7 +181,7 @@ internal fun LinuxSetupStep(
         }
     }
 
-    fun installFull() {
+    fun installFull(mirror: RootfsMirror = RootfsMirror.GITHUB) {
         lastMirror = mirror
         LocalEnvironmentManager.launchInstall(context, authPreferences, BootstrapSource.Auto(mirror))
     }
@@ -256,7 +243,7 @@ internal fun LinuxSetupStep(
 
             LinuxPhase.PICK -> SetupPage(
                 icon = null,
-                illustration = R.drawable.arqon_layers,
+                hero = { LinuxTerminalMark() },
                 title = L.settings.fullScreenLocalToolsInstaller.setUpYourLinuxEnvironment,
                 subtitle = L.settings.fullScreenLocalToolsInstaller.antigemRunsItsTerminalIdeAnd,
                 bottom = {
@@ -279,8 +266,6 @@ internal fun LinuxSetupStep(
                 SourcePicker(
                     selected = source,
                     zipName = zipUri?.substringAfterLast('/'),
-                    mirror = mirror,
-                    onSelectMirror = { mirror = it },
                     onSelect = { source = it },
                     onPickZip = { zipPicker.launch("*/*") },
                     onOpenChroot = { showChrootSetup = true }
@@ -333,19 +318,7 @@ internal fun LinuxSetupStep(
             }
 
             // no buttons while it installs: it can't be skipped or sent to the background halfway
-            LinuxPhase.INSTALLING -> SetupPage(
-                icon = null,
-                illustration = R.drawable.arqon_stack,
-                title = L.settings.fullScreenLocalToolsInstaller.installing,
-                subtitle = L.onboarding.linuxSetup.installingSubtitle,
-                bottom = null
-            ) {
-                InstallSteps(state, done = false)
-                if (installerLogs.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
-                    InstallerLog(installerLogs)
-                }
-            }
+            LinuxPhase.INSTALLING -> LinuxInstallProgress(state, installerLogs)
 
             LinuxPhase.DONE -> {
                 val chroot = readyAs == FirstSetup.Linux.CHROOT
@@ -362,7 +335,7 @@ internal fun LinuxSetupStep(
                         )
                     }
                 ) {
-                    if (!chroot) InstallSteps(state, done = true)
+                    if (!chroot) InstallMilestones(completed = 4)
                     (state as? LocalInstallerState.Success)?.totalDiskUsageFormatted?.takeIf { it.isNotBlank() }?.let { used ->
                         Spacer(Modifier.height(12.dp))
                         Text(
@@ -381,24 +354,16 @@ internal fun LinuxSetupStep(
                     icon = Icons.Outlined.ErrorOutline,
                     tint = AppColors.danger,
                     title = L.settings.fullScreenLocalToolsInstaller.setupDidntFinish,
-                    subtitle = when {
-                        failedMirror != null && LocalEnvironmentManager.ROOTFS_MIRRORS.size > 1 -> L.settings.fullScreenLocalToolsInstaller.tryAgainSwitchToTheOther
-                        failedMirror != null -> L.settings.fullScreenLocalToolsInstaller.tryAgainOrOpenTheDownload
-                        else -> L.settings.fullScreenLocalToolsInstaller.youCanTryAgainOrInstall
-                    },
+                    subtitle = L.settings.fullScreenLocalToolsInstaller.youCanTryAgainOrInstall,
                     bottom = {
-                        if (failedMirror != null) {
-                            // the full download failed: the same site again, or the other one
-                            MirrorChooser(selected = mirror, onSelect = { mirror = it })
-                            Spacer(Modifier.height(10.dp))
-                            SetupPrimaryButton(
-                                text = if (mirror == failedMirror) L.common.tryAgain else L.settings.fullScreenLocalToolsInstaller.downloadFromLabel(mirror.label),
-                                icon = if (mirror == failedMirror) Icons.Default.Refresh else Icons.Default.Download,
-                                onClick = { installFull() }
-                            )
-                        } else {
-                            SetupPrimaryButton(L.common.tryAgain, { installSelected(fallbackToFull = true) }, icon = Icons.Default.Refresh)
-                        }
+                        SetupPrimaryButton(L.common.tryAgain, {
+                            if (failedMirror == null) installSelected(fallbackToFull = true)
+                            else {
+                                // Retry on the other supported host, if this architecture has one.
+                                val alternate = LocalEnvironmentManager.ROOTFS_MIRRORS.firstOrNull { it != failedMirror }
+                                installFull(alternate ?: failedMirror)
+                            }
+                        }, icon = Icons.Default.Refresh)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             SetupTextButton(L.settings.fullScreenLocalToolsInstaller.changeSource, { LocalEnvironmentManager.resetState() }, Modifier.weight(1f))
                             SetupTextButton(L.settings.fullScreenLocalToolsInstaller.skipForNow, onSkip, Modifier.weight(1f))
@@ -604,8 +569,6 @@ fun LinuxInstallScreen(authPreferences: AuthPreferences, onFinished: (FirstSetup
 private fun SourcePicker(
     selected: SourceKind,
     zipName: String?,
-    mirror: RootfsMirror,
-    onSelectMirror: (RootfsMirror) -> Unit,
     onSelect: (SourceKind) -> Unit,
     onPickZip: () -> Unit,
     onOpenChroot: () -> Unit
@@ -621,19 +584,15 @@ private fun SourcePicker(
             selected = selected == SourceKind.FULL,
             onClick = { onSelect(SourceKind.FULL) },
             modifier = Modifier.staggerIn(2)
-        ) {
-            // where it comes from: GitHub or Hugging Face (the same verified file on both)
-            AnimatedVisibility(visible = selected == SourceKind.FULL) {
-                Column(Modifier.padding(top = 12.dp)) { MirrorChooser(selected = mirror, onSelect = onSelectMirror) }
-            }
-        }
+        )
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .arqonGlass(RoundedCornerShape(16.dp))
+                .heightIn(min = 52.dp)
                 .semantics { stateDescription = if (others) L.components.a11y.expanded else L.components.a11y.collapsed }
                 .clickable(role = Role.Button) { others = !others }
-                .padding(horizontal = 6.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
                 .staggerIn(3),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -700,48 +659,6 @@ private fun SourcePicker(
     }
 }
 
-/**
- * GitHub | Hugging Face: where the full rootfs is downloaded from (the same verified zip on both). The ↗ on each opens
- * that site's page, where the zip can be downloaded by hand and installed with "From a ZIP file".
- */
-@Composable
-private fun MirrorChooser(selected: RootfsMirror, onSelect: (RootfsMirror) -> Unit) {
-    val uriHandler = LocalUriHandler.current
-    val accent = MaterialTheme.colorScheme.primary
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
-        LocalEnvironmentManager.ROOTFS_MIRRORS.forEach { m ->
-            val isSelected = m == selected
-            Surface(
-                onClick = { onSelect(m) },
-                shape = RoundedCornerShape(12.dp),
-                color = if (isSelected) accent.copy(alpha = 0.12f) else AppColors.card,
-                border = BorderStroke(1.dp, if (isSelected) accent else AppColors.border.copy(alpha = 0.6f)),
-                modifier = Modifier.weight(1f).semantics { this.selected = isSelected; role = Role.RadioButton }
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
-                    Text(
-                        m.label,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (isSelected) accent else AppColors.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = { runCatching { uriHandler.openUri(LocalEnvironmentManager.rootfsPage(m)) } }, modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(36.dp)) {
-                        Icon(
-                            Icons.Outlined.OpenInNew,
-                            contentDescription = L.settings.fullScreenLocalToolsInstaller.openTheLabelDownloadPage(m.label),
-                            tint = if (isSelected) accent else AppColors.textSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** A card to pick (a radio button for TalkBack), or with [choice] false one that opens something (a button). */
 @Composable
 private fun ChoiceCard(
@@ -760,8 +677,8 @@ private fun ChoiceCard(
     val isSelected = selected
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = if (selected) accent.copy(alpha = 0.06f) else AppColors.card,
+        shape = RoundedCornerShape(22.dp),
+        color = Color.Transparent,
         border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
         modifier = modifier.fillMaxWidth().semantics {
             if (choice) {
@@ -770,15 +687,16 @@ private fun ChoiceCard(
             } else role = Role.Button
         }
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                RowIcon(icon, if (selected) accent else AppColors.textSecondary, size = 40)
+        Column(Modifier.arqonGlass(RoundedCornerShape(22.dp), raised = selected).padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).background(borderColor.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(icon, null, tint = if (selected) accent else AppColors.textSecondary)
+                }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AppColors.onBackground)
+                    Text(title, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = AppColors.onBackground)
                     if (tag != null) Text(tag, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (selected) accent else AppColors.textSecondary)
-                    Spacer(Modifier.height(4.dp))
-                    Text(description, fontSize = 12.5.sp, lineHeight = 17.sp, color = AppColors.textSecondary)
                 }
                 if (choice) {
                     Spacer(Modifier.width(10.dp))
@@ -791,146 +709,11 @@ private fun ChoiceCard(
                     }
                 }
             }
+            HorizontalDivider(Modifier.padding(vertical = 13.dp), color = AppColors.border.copy(alpha = 0.4f))
+            Text(description, fontSize = 14.sp, lineHeight = 20.sp, color = AppColors.textSecondary)
             extra()
         }
     }
-}
-
-/** Download → Unpack → Configure → Verify: the active step shows its progress; [done] ticks all four. */
-@Composable
-private fun InstallSteps(state: LocalInstallerState, done: Boolean) {
-    val active = when {
-        done -> 4
-        state is LocalInstallerState.Downloading -> 0
-        state is LocalInstallerState.Extracting -> 1
-        state is LocalInstallerState.Configuring -> 2
-        state is LocalInstallerState.Verifying -> 3
-        else -> 0
-    }
-    val titles = listOf(
-        L.common.download,
-        L.settings.fullScreenLocalToolsInstaller.unpackFiles,
-        L.settings.fullScreenLocalToolsInstaller.configureShell,
-        L.settings.fullScreenLocalToolsInstaller.verify
-    )
-    SetupCard(Modifier.staggerIn(2), tint = if (done) AppColors.success else null) {
-        titles.forEachIndexed { i, title ->
-            StepRow(index = i, title = title, done = i < active, current = i == active, last = i == titles.lastIndex) {
-                when (state) {
-                    is LocalInstallerState.Downloading -> {
-                        StepProgress(state.progressFraction)
-                        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                            Text(
-                                "${LocalEnvironmentManager.formatFileSize(state.bytesDownloaded)} / ${LocalEnvironmentManager.formatFileSize(state.totalBytes)}",
-                                fontSize = 12.sp,
-                                color = AppColors.textSecondary,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(state.speedText, fontSize = 12.sp, color = AppColors.textSecondary)
-                        }
-                    }
-                    is LocalInstallerState.Extracting -> {
-                        StepProgress(state.progressFraction)
-                        StepDetail(state.currentFileName, mono = true)
-                    }
-                    is LocalInstallerState.Configuring -> {
-                        StepProgress(state.progressFraction)
-                        StepDetail(state.stepDescription)
-                    }
-                    is LocalInstallerState.Verifying -> StepDetail(L.settings.fullScreenLocalToolsInstaller.runningTestname(state.testName), mono = true)
-                    else -> {}
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StepRow(index: Int, title: String, done: Boolean, current: Boolean, last: Boolean, detail: @Composable ColumnScope.() -> Unit) {
-    val accent = MaterialTheme.colorScheme.primary
-    val dot by animateColorAsState(
-        when {
-            done -> AppColors.success
-            current -> accent
-            else -> AppColors.fill
-        },
-        tween(300),
-        label = "stepDot"
-    )
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // the check / spinner / number: the step's title says its state instead
-            Box(Modifier.size(26.dp).clearAndSetSemantics { }.clip(CircleShape).background(dot), contentAlignment = Alignment.Center) {
-                AnimatedContent(
-                    targetState = if (done) 2 else if (current) 1 else 0,
-                    transitionSpec = { scaleIn(initialScale = 0.4f, animationSpec = tween(260, easing = EnterEasing)) + fadeIn() togetherWith fadeOut(tween(100)) },
-                    label = "stepMark"
-                ) { mark ->
-                    when (mark) {
-                        2 -> Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
-                        1 -> CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
-                        else -> Text("${index + 1}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AppColors.textSecondary)
-                    }
-                }
-            }
-            if (!last) {
-                Box(
-                    Modifier.width(2.dp).weight(1f).padding(vertical = 3.dp)
-                        .background(if (done) AppColors.success.copy(alpha = 0.6f) else AppColors.border.copy(alpha = 0.6f))
-                )
-            }
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f).padding(top = 3.dp, bottom = if (last) 0.dp else 18.dp)) {
-            Text(
-                title,
-                fontSize = 14.5.sp,
-                fontWeight = if (current) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (done || current) AppColors.onBackground else AppColors.textSecondary,
-                modifier = Modifier.semantics {
-                    stateDescription = when {
-                        done -> L.common.done
-                        current -> L.settings.fullScreenLocalToolsInstaller.stepInProgress
-                        else -> L.settings.fullScreenLocalToolsInstaller.stepNotStarted
-                    }
-                }
-            )
-            if (current) {
-                Spacer(Modifier.height(8.dp))
-                detail()
-            }
-        }
-    }
-}
-
-@Composable
-private fun StepProgress(fraction: Float) {
-    val animated by animateFloatAsState(fraction, animationSpec = tween(300, easing = LinearEasing), label = "stepProgress")
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        LinearProgressIndicator(
-            progress = { animated },
-            modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = AppColors.fill,
-            drawStopIndicator = {}
-        )
-        Spacer(Modifier.width(10.dp))
-        // the bar says it
-        Text("${(fraction * 100).toInt()}%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clearAndSetSemantics { })
-    }
-}
-
-@Composable
-private fun StepDetail(text: String, mono: Boolean = false) {
-    Text(
-        text,
-        fontSize = 12.sp,
-        fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
-        color = AppColors.textSecondary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(top = 6.dp)
-    )
 }
 
 @Composable
@@ -970,7 +753,7 @@ private fun DeviceInfoLine() {
 
 /** The installer's log, folded under "Show details". */
 @Composable
-private fun InstallerLog(lines: List<String>) {
+internal fun InstallerLog(lines: List<String>) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     LaunchedEffect(lines.size, expanded) {
