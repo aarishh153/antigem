@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   apk:
@@ -33,10 +34,30 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
         with:
           cache-read-only: true
+      - name: Check offline installer
+        run: python3 scripts/codex/test_install.py
       - name: Bundle hash-checked offline Codex for Android ARM64
+        id: bundle
         run: |
-          python3 scripts/codex/test_install.py
-          python3 scripts/codex/bundle.py app/src/main/assets/codex-arm64.sh
+          if ! python3 scripts/codex/bundle.py app/src/main/assets/codex-arm64.sh; then
+            echo "restore=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore the exact verified installer if the pinned Termux packages have expired
+        if: steps.bundle.outputs.restore == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Reuse only the pinned installer. Never replace the current app or bridge.
+          git diff --exit-code --quiet 1debf6636372403686eb6cee2319c6ddaaa5c11a HEAD -- scripts/codex/install.sh scripts/codex/bundle.py
+          prior="$RUNNER_TEMP/arqon-1debf66.apk"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16963411230/zip" > "$prior"
+          echo "96136706c1f923170c728c9fbc863392d60aaee2e48cf3936ad575419ec0b9a1  $prior" | sha256sum --check
+          asset=app/src/main/assets/codex-arm64.sh
+          unzip -p "$prior" assets/codex-arm64.sh > "$asset"
+          echo "d3a4850e910748a3b2c1614bb2be73c9430d36b4194116329ea1ba1828902a5a  $asset" | sha256sum --check
+          echo "Verified the pinned Codex 0.177.4 installer from build 1debf66." >> "$GITHUB_STEP_SUMMARY"
       - name: Assemble optimized ARM APK for separate signing
         run: |
           chmod +x gradlew
