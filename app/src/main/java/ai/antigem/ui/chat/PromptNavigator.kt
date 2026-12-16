@@ -2,6 +2,11 @@ package ai.antigem.ui.chat
 
 import ai.antigem.i18n.L
 import ai.antigem.theme.ClaudeTerracotta
+import ai.antigem.theme.arqonGlass
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,10 +16,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,11 +29,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +54,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -273,19 +273,25 @@ fun PromptNavigator(
  * prompts, long press for the previous / next arrows. Shown while the chat has rows ([PromptNavigator] says so).
  */
 @Composable
-fun PromptsChip() {
+fun PromptsChip(inRail: Boolean = false) {
     if (!PromptNav.available) return
     val haptics = LocalHapticFeedback.current
-    ai.antigem.ui.claude.ControlChip(
-        text = L.chat.promptNav.prompts,
-        icon = Icons.Filled.FormatListNumbered,
-        onClick = { PromptNav.listOpen = true },
-        onLongClickLabel = L.chat.promptNav.showArrows,
-        onLongClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            PromptNav.arrowsOn = true
+    val open = { PromptNav.listOpen = true }
+    val arrows = {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        PromptNav.arrowsOn = true
+    }
+    if (inRail) {
+        ArqonTool(L.chat.promptNav.prompts, onClick = open, onLongClickLabel = L.chat.promptNav.showArrows,
+            onLongClick = arrows) {
+            Icon(Icons.Filled.FormatListNumbered, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    )
+    } else {
+        ai.antigem.ui.claude.ControlChip(
+            text = L.chat.promptNav.prompts, icon = Icons.Filled.FormatListNumbered,
+            onClick = open, onLongClickLabel = L.chat.promptNav.showArrows, onLongClick = arrows
+        )
+    }
 }
 
 @Composable
@@ -359,7 +365,6 @@ private fun ArrowButton(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PromptListSheet(
     listState: LazyListState,
@@ -376,79 +381,36 @@ private fun PromptListSheet(
     val olderNotLoaded = remember { olderPromptsNotLoaded() }
     val sheetList = rememberLazyListState(initialFirstVisibleItemIndex = (current - 3).coerceIn(0, maxOf(0, entries.size - 1)))
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = ai.antigem.ui.components.rememberSheetStateFullUnderTalkBack(),
-        containerColor = MaterialTheme.colorScheme.background,
-        tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = L.chat.promptNav.yourPrompts,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = entries.size.toString(),
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-                )
-            }
-            if (olderNotLoaded) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = L.chat.promptNav.olderNotLoaded,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-        }
+    val colors = MaterialTheme.colorScheme
+    ArqonChatSheet(L.chat.promptNav.yourPrompts, onDismiss,
+        detail = if (olderNotLoaded) L.chat.promptNav.olderNotLoaded else null,
+        count = entries.size, scrollBody = false) {
         LazyColumn(
             state = sheetList,
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
         ) {
-            itemsIndexed(entries, key = { _, e -> e.key }) { _, e ->
+            itemsIndexed(entries, key = { _, e -> e.key }, contentType = { _, _ -> "prompt" }) { _, e ->
                 val isCurrent = e.number == current
+                val tint = if (isCurrent) colors.primary else colors.onSurfaceVariant
                 Row(
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .then(if (isCurrent) Modifier.background(ClaudeTerracotta.copy(alpha = 0.10f)) else Modifier)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().arqonGlass(RoundedCornerShape(16.dp), raised = isCurrent)
                         .clickable(role = Role.Button) { onPick(e.key) }
-                        .padding(horizontal = 8.dp, vertical = 10.dp)
+                        .semantics { selected = isCurrent }
+                        .heightIn(min = 64.dp).padding(horizontal = 13.dp, vertical = 12.dp)
                 ) {
-                    Text(
-                        text = e.number.toString(),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isCurrent) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                        modifier = Modifier.width(32.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = e.text,
-                            fontSize = 14.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        if (e.time.isNotEmpty()) {
-                            Text(
-                                text = e.time,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                        }
+                    Text(e.number.toString().padStart(2, '0'), color = tint,
+                        fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.size(2.dp, 28.dp).background(tint.copy(alpha = if (isCurrent) 1f else 0.22f), CircleShape))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(e.text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium,
+                            maxLines = 3, overflow = TextOverflow.Ellipsis, color = colors.onSurface)
+                        if (e.time.isNotEmpty()) Text(e.time, fontSize = 12.sp, color = colors.onSurfaceVariant)
                     }
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = tint)
                 }
             }
         }

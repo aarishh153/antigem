@@ -7,28 +7,19 @@ import ai.antigem.data.preferences.AuthPreferences
 import ai.antigem.i18n.L
 import ai.antigem.theme.AppColors
 import ai.antigem.ui.browser.BrowserSessionManager
-import ai.antigem.ui.components.AgyAccent
+import ai.antigem.theme.arqonGlass
 import ai.antigem.ui.components.AppToastHelper
 import ai.antigem.ui.components.ChatToastType
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.OpenInBrowser
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,11 +27,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -72,82 +60,74 @@ fun AgyBrowserDialog(cascadeId: String?, onDismiss: () -> Unit) {
     // the link points at 127.0.0.1 of the machine the server runs on
     val otherMachine = AuthPreferences.currentRemoteMode || AuthPreferences.pcOverride != null
     val l = link
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Outlined.Language, null, tint = AgyAccent) },
-        title = { Text(L.chat.agyBrowser.openInABrowser, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                when {
-                    // (the button below shows the progress: one spinner only)
-                    loading -> Text(L.chat.agyBrowser.gettingTheLink, fontSize = 13.sp, lineHeight = 18.sp)
-                    l != null && !l.webEnabled -> Text(L.chat.agyBrowser.browserAccessIsOffTurnIt, fontSize = 13.sp, lineHeight = 18.sp)
-                    l != null && l.success -> {
-                        Text(
-                            if (cascadeId != null) L.chat.agyBrowser.antigravitysWebPageOpensOnThis else L.chat.agyBrowser.antigravitysWebPageOpensOnIts,
-                            fontSize = 13.sp, lineHeight = 18.sp
-                        )
-                        if (otherMachine) Text(L.chat.agyBrowser.theServerRunsOnAnotherMachine, fontSize = 12.sp, color = AppColors.warning)
-                    }
+    val colors = MaterialTheme.colorScheme
+    val action = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    val shape = RoundedCornerShape(15.dp)
+    ArqonChatSheet(L.chat.agyBrowser.openInABrowser, onDismiss) {
+        Row(Modifier.fillMaxWidth().arqonGlass().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Outlined.Language, null, Modifier.size(22.dp), tint = colors.primary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val message = when {
+                    loading -> L.chat.agyBrowser.gettingTheLink
+                    l != null && !l.webEnabled -> L.chat.agyBrowser.browserAccessIsOffTurnIt
+                    l != null && l.success -> if (cascadeId != null) L.chat.agyBrowser.antigravitysWebPageOpensOnThis
+                        else L.chat.agyBrowser.antigravitysWebPageOpensOnIts
+                    else -> null
                 }
-                error?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
+                if (message != null) Text(message, color = colors.onSurface, fontSize = 14.sp, lineHeight = 20.sp)
+                if (!loading && otherMachine && l?.success == true && l.webEnabled) {
+                    Text(L.chat.agyBrowser.theServerRunsOnAnotherMachine, fontSize = 13.sp, color = AppColors.warning)
+                }
+                error?.let { Text(it, fontSize = 13.sp, color = colors.error) }
             }
-        },
-        confirmButton = {
-            val progress = when {
-                busy -> L.chat.agyBrowser.turningOn
-                loading -> L.chat.agyBrowser.opening
-                else -> null
+        }
+        when {
+            busy || loading -> Button(onClick = {}, enabled = false, modifier = action, shape = shape) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.primary)
+                Spacer(Modifier.width(8.dp))
+                Text(if (busy) L.chat.agyBrowser.turningOn else L.chat.agyBrowser.opening)
             }
-            when {
-                progress != null -> Button(onClick = {}, enabled = false) {
-                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            l != null && !l.webEnabled -> Button(onClick = {
+                busy = true
+                scope.launch {
+                    AgyWebAccess.setEnabled(true)
+                        .onSuccess { busy = false; load() }
+                        .onFailure { busy = false; error = it.message }
+                }
+            }, modifier = action, shape = shape) { Text(L.chat.agyBrowser.turnOn) }
+            l != null && l.success && l.url.isNotBlank() -> {
+                Button(onClick = {
+                    BrowserSessionManager.instance.openUrl(l.url, newTab = true)
+                    ChatViewModelHolder.peek()?.requestViewMode("BROWSER")
+                    onDismiss()
+                }, modifier = action, shape = shape) {
+                    Icon(Icons.Outlined.OpenInBrowser, null, Modifier.size(19.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(progress)
+                    Text(L.chat.agyBrowser.inTheAppsBrowser)
                 }
-                l != null && !l.webEnabled -> Button(
-                    onClick = {
-                        busy = true
-                        scope.launch {
-                            AgyWebAccess.setEnabled(true)
-                                .onSuccess { busy = false; load() }
-                                .onFailure { busy = false; error = it.message }
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = AgyAccent, contentColor = Color.White)
-                ) { Text(L.chat.agyBrowser.turnOn) }
-                l != null && l.success && l.url.isNotBlank() -> Column(horizontalAlignment = Alignment.End) {
-                    Button(
-                        onClick = {
-                            BrowserSessionManager.instance.openUrl(l.url, newTab = true)
-                            ChatViewModelHolder.peek()?.requestViewMode("BROWSER")
-                            onDismiss()
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = AgyAccent, contentColor = Color.White)
-                    ) {
-                        Icon(Icons.Outlined.OpenInBrowser, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(L.chat.agyBrowser.inTheAppsBrowser)
-                    }
-                    TextButton(onClick = {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        onDismiss()
-                    }) { Text(L.chat.agyBrowser.inYourBrowser) }
-                    TextButton(onClick = {
-                        // a sign-in link for 2 minutes: kept out of keyboards' clipboard history
-                        if (SafeClipboard.copy(context, "Antigravity", l.url, sensitive = true)) {
-                            AppToastHelper.showToast(L.chat.agyBrowser.linkCopied, ChatToastType.SUCCESS)
-                        }
-                        onDismiss()
-                    }) {
-                        Icon(Icons.Outlined.ContentCopy, null, Modifier.size(15.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(L.chat.agyBrowser.copyTheLink)
-                    }
+                OutlinedButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    onDismiss()
+                }, modifier = action, shape = shape) {
+                    Icon(Icons.Outlined.OpenInNew, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(L.chat.agyBrowser.inYourBrowser)
                 }
-                else -> TextButton(onClick = { scope.launch { load() } }) { Text(L.chat.agyBrowser.tryAgain) }
+                TextButton(onClick = {
+                    // Keep the one-time link out of the keyboard's clipboard history.
+                    if (SafeClipboard.copy(context, "Antigravity", l.url, sensitive = true)) {
+                        AppToastHelper.showToast(L.chat.agyBrowser.linkCopied, ChatToastType.SUCCESS)
+                    }
+                    onDismiss()
+                }, modifier = action) {
+                    Icon(Icons.Outlined.ContentCopy, null, Modifier.size(17.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(L.chat.agyBrowser.copyTheLink)
+                }
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(L.chat.agyBrowser.close) } }
-    )
+            else -> Button(onClick = { scope.launch { load() } }, modifier = action, shape = shape) {
+                Text(L.chat.agyBrowser.tryAgain)
+            }
+        }
+    }
 }

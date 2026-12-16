@@ -1,5 +1,10 @@
 package ai.antigem.ui.components
 
+import ai.antigem.theme.arqonGlass
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -16,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -83,7 +87,7 @@ private const val ORIENTATION_HOLD_MS = 500L
 
 /** Icons the collapsed pill can show (Settings → Appearance), by saved id. The first one is the default. */
 val FloatingSwitcherHandleIcons: List<Pair<String, ImageVector>> = listOf(
-    "spark" to Icons.Outlined.AutoAwesome,
+    "spark" to PageOverviewPillIcon, // Retain the saved default id so existing installs get the new mark.
     "grid" to Icons.Outlined.GridView,
     "apps" to Icons.Outlined.Apps,
     "dashboard" to Icons.Outlined.Dashboard,
@@ -768,23 +772,30 @@ fun FloatingSwitcherWidget(
                         }
                     }
                 } else {
-                    // Solid fill with a single shadow: a see-through fill let the shadow underneath show through as a
-                    // second, smaller circle behind the arrow
+                    val pageHandle = !isExpanded && (tapOpensOverview || pillIcon == PageOverviewPillIcon)
+                    val panelShape = if (pageHandle) RoundedCornerShape(16.dp, 16.dp, 16.dp, 6.dp)
+                        else RoundedCornerShape(24.dp)
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = panelShape,
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
+                        border = if (pageHandle) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.48f))
+                            else BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
                         shadowElevation = 8.dp
                     ) {
                         if (!isExpanded) {
-                            // Collapsed Compact Pill with the chosen icon (by default not an arrow, so it can't be mistaken for
-                            // the chat's jump-to-top/bottom button; the "arrow" choice brings the first switcher's back).
+                            val pressed by pillInteractionSource.collectIsPressedAsState()
+                            val emphasis = animateFloatAsState(when {
+                                isDragging -> 1.10f
+                                pressed -> 0.86f
+                                else -> 1f
+                            }, tween(135), label = "Pages handle touch")
                             // Touch is handled by the widget's gesture handler above (tap / double-tap / drag / long-press).
                             // 44dp = same footprint as the expanded panel's arrow cell, so the pill doesn't shift on toggle.
                             Box(
                                 modifier = Modifier
                                     .a11yMinTouchTarget(talkBackOn, a11yTarget)
-                                    .clip(RoundedCornerShape(24.dp))
+                                    .then(if (pageHandle) Modifier.arqonGlass(panelShape, raised = true)
+                                        else Modifier.clip(panelShape))
                                     .indication(pillInteractionSource, ripple())
                                     // TalkBack: one button with the icon's name (unmerged, the name sat on the icon, read
                                     // as an image, and the action on a nameless node around it)
@@ -805,8 +816,12 @@ fun FloatingSwitcherWidget(
                                 Icon(
                                     imageVector = pillIcon,
                                     contentDescription = if (tapOpensOverview) L.components.floatingSwitcherWidget.openPageOverview else L.components.floatingSwitcherWidget.expandSwitcher,
-                                    tint = ClaudeTerracotta,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = if (pageHandle) MaterialTheme.colorScheme.primary else ClaudeTerracotta,
+                                    modifier = Modifier.size(if (pageHandle) 25.dp else 20.dp).graphicsLayer {
+                                        scaleX = emphasis.value
+                                        scaleY = emphasis.value
+                                        if (pageHandle) rotationZ = (emphasis.value - 1f) * 55f
+                                    }
                                 )
                                 if (positionLocked) {
                                     Box(

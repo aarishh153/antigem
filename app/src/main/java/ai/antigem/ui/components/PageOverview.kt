@@ -9,7 +9,21 @@ import ai.antigem.data.run.RunManager
 import ai.antigem.data.run.RunStatus
 import ai.antigem.domain.model.Conversation
 import ai.antigem.theme.AppColors
-import ai.antigem.theme.ClaudeTerracotta
+import ai.antigem.theme.arqonGlass
+import ai.antigem.theme.arqonSky
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.IntOffset
 import ai.antigem.ui.browser.BrowserSessionManager
 import android.app.Activity
 import android.graphics.Bitmap
@@ -26,7 +40,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -54,7 +67,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Code
@@ -140,8 +154,32 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ai.antigem.i18n.L
 
-/** Icon of the overview pill (the second floating pill that only opens the page overview). */
-val PageOverviewPillIcon: ImageVector get() = Icons.Outlined.AutoAwesomeMosaic
+/** Two offset sheets and a folded corner. Shared by the default handle, its Settings preview and Pages. */
+val PageOverviewPillIcon: ImageVector by lazy {
+    ImageVector.Builder("ArqonPages", 24.dp, 24.dp, 24f, 24f).apply {
+        path(stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round) {
+            moveTo(4f, 16f)
+            lineTo(2.8f, 7.4f)
+            curveTo(2.6f, 6f, 3.3f, 5.2f, 4.6f, 5f)
+            lineTo(13.4f, 3.4f)
+            moveTo(9f, 7.2f)
+            lineTo(19f, 7.2f)
+            curveTo(20.2f, 7.2f, 21f, 8f, 21f, 9.2f)
+            lineTo(21f, 15.2f)
+            lineTo(15.6f, 20.6f)
+            lineTo(9f, 20.6f)
+            curveTo(7.8f, 20.6f, 7f, 19.8f, 7f, 18.6f)
+            lineTo(7f, 9.2f)
+            curveTo(7f, 8f, 7.8f, 7.2f, 9f, 7.2f)
+            close()
+            moveTo(15.6f, 20.6f)
+            lineTo(15.6f, 17.2f)
+            curveTo(15.6f, 16f, 16.4f, 15.2f, 17.6f, 15.2f)
+            lineTo(21f, 15.2f)
+        }
+    }.build()
+}
 
 /**
  * Pictures of the pages for the page overview. Hidden pages aren't drawn at all (they sit off screen), so a page is
@@ -320,8 +358,8 @@ fun PageOverview(
     val keptListScroll = rememberScrollState()
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(160)) + scaleIn(initialScale = 0.94f, animationSpec = tween(180)),
-        exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.94f, animationSpec = tween(120)),
+        enter = fadeIn(tween(145)) + scaleIn(initialScale = 0.975f, animationSpec = tween(230)),
+        exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.98f, animationSpec = tween(120)),
         modifier = Modifier
             .fillMaxSize()
             .zIndex(998f)
@@ -348,46 +386,31 @@ fun PageOverview(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .arqonSky()
                     .statusBarsPadding()
                     .navigationBarsPadding()
             ) {
+                val colors = MaterialTheme.colorScheme
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = L.components.pageOverview.pages,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.semantics { heading() }
-                        )
-                        Text(
-                            text = L.components.pageOverview.tapToOpenHoldAndDrag,
-                            fontSize = 11.5.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    Icon(PageOverviewPillIcon, null, Modifier.size(26.dp), tint = colors.primary)
+                    Spacer(Modifier.width(9.dp))
+                    Text(L.components.pageOverview.pages, modifier = Modifier.weight(1f).semantics { heading() },
+                        color = colors.onSurface, fontSize = 23.sp, letterSpacing = (-0.6).sp,
+                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    LayoutSwitch(shownLayout) { chosen ->
+                        shownLayout = chosen
+                        onLayoutChange(chosen)
                     }
-                    LayoutSwitch(
-                        selected = shownLayout,
-                        onSelect = { chosen ->
-                            shownLayout = chosen
-                            onLayoutChange(chosen)
-                        }
-                    )
                     IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = L.components.pageOverview.closePageOverview,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-                        )
+                        Icon(Icons.Outlined.Close, L.components.pageOverview.closePageOverview, tint = colors.onSurfaceVariant)
                     }
                 }
+                Text(L.components.pageOverview.tapToOpenHoldAndDrag, fontSize = 12.sp, lineHeight = 16.sp,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 17.dp, end = 14.dp, bottom = 9.dp, top = 3.dp))
                 val pages = reorder.order.mapNotNull { pagesById[it] }
                 val openOrClose: (OverviewPage) -> Unit = { page ->
                     // the release of a hold-and-drag is no tap
@@ -437,33 +460,24 @@ fun PageOverview(
 /** The header's layout switch: Large cards, Fit screen, List. */
 @Composable
 private fun LayoutSwitch(selected: String, onSelect: (String) -> Unit) {
-    val talkBackOn = rememberTalkBackOn()
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-            .padding(2.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        OverviewLayouts.forEach { (id, label, icon) ->
-            val isSelected = id == selected
-            Box(
-                modifier = Modifier
-                    .a11yMinTouchTarget(talkBackOn)
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (isSelected) ClaudeTerracotta.copy(alpha = 0.16f) else Color.Transparent)
-                    // selectable: TalkBack says which layout is on (same tap and ripple as clickable)
-                    .selectable(selected = isSelected, role = Role.RadioButton) { if (!isSelected) onSelect(id) },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    modifier = Modifier.size(19.dp)
-                )
+    val colors = MaterialTheme.colorScheme
+    val layouts = OverviewLayouts
+    val cell = if (rememberTalkBackOn()) 48.dp else 40.dp
+    val offset = animateDpAsState(cell * layouts.indexOfFirst { it.first == selected }.coerceAtLeast(0),
+        tween(190), label = "Selected page layout")
+    Box(Modifier.arqonGlass(RoundedCornerShape(16.dp)).padding(3.dp)) {
+        Box(Modifier.offset { IntOffset(offset.value.roundToPx(), 0) }.size(cell)
+            .background(colors.primary.copy(alpha = 0.17f), RoundedCornerShape(13.dp)))
+        Row(Modifier.selectableGroup()) {
+            layouts.forEach { (id, label, icon) ->
+                val active = id == selected
+                Box(
+                    modifier = Modifier.size(cell).clip(RoundedCornerShape(13.dp))
+                        .selectable(active, role = Role.RadioButton) { if (!active) onSelect(id) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, label, Modifier.size(20.dp), tint = if (active) colors.primary else colors.onSurfaceVariant)
+                }
             }
         }
     }
@@ -648,6 +662,9 @@ private fun PageTiles(
     scrollState: ScrollState = rememberScrollState(),
     tile: @Composable (page: OverviewPage, modifier: Modifier) -> Unit
 ) {
+    // One short entrance per layout. Reordering keeps the same timeline and gesture nodes.
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(entrance) { entrance.animateTo(1f, tween(290, easing = androidx.compose.animation.core.LinearEasing)) }
     SideEffect { reorder.scroll = if (fillHeight) null else scrollState }
     Box(
         modifier = Modifier
@@ -658,8 +675,15 @@ private fun PageTiles(
     ) {
         Layout(
             content = {
-                pages.forEach { page ->
-                    key(page.id) { tile(page, Modifier.reorderTile(page.id, reorder)) }
+                pages.forEachIndexed { index, page ->
+                    key(page.id) {
+                        val delay = index.coerceAtMost(5) * 0.06f
+                        tile(page, Modifier.reorderTile(page.id, reorder).graphicsLayer {
+                            val progress = FastOutSlowInEasing.transform(((entrance.value - delay) / 0.70f).coerceIn(0f, 1f))
+                            alpha = progress
+                            translationY = (1f - progress) * 14.dp.toPx()
+                        })
+                    }
                 }
             },
             modifier = if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
@@ -695,89 +719,102 @@ private fun PageTiles(
     }
 }
 
+/** Keep actions and focused-page semantics consistent in all three layouts. */
+@Composable
+private fun Modifier.pageTile(page: OverviewPage, current: Boolean, onClick: () -> Unit): Modifier {
+    val shape = RoundedCornerShape(19.dp)
+    val edge = MaterialTheme.colorScheme.primary
+    return this.fillMaxWidth().arqonGlass(shape, raised = current)
+        .then(if (current) Modifier.border(1.5.dp, edge, shape) else Modifier)
+        .semantics { if (current) stateDescription = L.components.a11y.currentPage }
+        .clickable(role = Role.Button,
+            onClickLabel = if (current) L.components.pageOverview.closePageOverview else L.components.pageOverview.openLabel(page.label),
+            onClick = onClick)
+}
+
+@Composable
+private fun PageMark(current: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    if (current) {
+        Box(Modifier.size(19.dp).background(colors.primary, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Check, null, Modifier.size(14.dp), tint = colors.onPrimary)
+        }
+    } else {
+        Icon(Icons.Outlined.DragIndicator, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant.copy(alpha = 0.65f))
+    }
+}
+
+/** Only real in-memory page snapshots are shown. Unvisited pages use their own symbol on a drafting grid. */
+@Composable
+private fun PageArtwork(page: OverviewPage, current: Boolean, modifier: Modifier, compact: Boolean = false) {
+    val shot = PageSnapshots.shots[page.mode]
+    if (shot != null) {
+        Image(bitmap = shot, contentDescription = null, contentScale = ContentScale.Crop,
+            alignment = Alignment.TopCenter, modifier = modifier)
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    val tint = when {
+        current -> colors.primary
+        page.mode == AppViewMode.TERMINAL || page.mode == AppViewMode.RUN -> AppColors.success
+        page.mode == AppViewMode.IDE || page.mode == AppViewMode.BROWSER -> AppColors.info
+        else -> colors.onSurfaceVariant
+    }
+    val base = colors.background
+    Box(
+        modifier.drawWithCache {
+            val interval = 15.dp.toPx()
+            val ink = tint.copy(alpha = 0.075f)
+            val shade = Brush.radialGradient(listOf(tint.copy(alpha = 0.16f), Color.Transparent), radius = size.maxDimension.coerceAtLeast(1f) * 0.65f)
+            val stroke = Stroke(width = 1.dp.toPx())
+            onDrawBehind {
+                drawRect(base)
+                drawRect(shade)
+                var x = center.x % interval
+                while (x < size.width) {
+                    drawLine(ink, Offset(x, 0f), Offset(x, size.height))
+                    x += interval
+                }
+                var y = center.y % interval
+                while (y < size.height) {
+                    drawLine(ink, Offset(0f, y), Offset(size.width, y))
+                    y += interval
+                }
+                drawCircle(tint.copy(alpha = 0.15f), size.minDimension * 0.32f, style = stroke)
+            }
+        },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(page.icon, null, Modifier.size(if (compact) 27.dp else 37.dp), tint = tint)
+    }
+}
+
 @Composable
 private fun PageCard(
     page: OverviewPage,
     isCurrent: Boolean,
     status: PageStatus,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier
 ) {
-    val shot = PageSnapshots.shots[page.mode]
-    val shape = RoundedCornerShape(14.dp)
-    Surface(
-        shape = shape,
-        color = AppColors.card,
-        border = if (isCurrent) BorderStroke(2.dp, ClaudeTerracotta)
-        else BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            // TalkBack: "Current page" on the page shown now (a tap on it just closes the overview)
-            .semantics { if (isCurrent) stateDescription = L.components.a11y.currentPage }
-            .clickable(
-                onClickLabel = if (isCurrent) L.components.pageOverview.closePageOverview else L.components.pageOverview.openLabel(page.label),
-                onClick = onClick
-            )
-    ) {
-        Column {
-            // The top of the page as it looked when it was left (or its icon before it has a picture)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(0.78f)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)),
-                contentAlignment = Alignment.Center
-            ) {
-                if (shot != null) {
-                    Image(
-                        bitmap = shot,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        alignment = Alignment.TopCenter,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Icon(
-                        imageVector = page.icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
-                        modifier = Modifier.size(40.dp)
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = page.icon,
-                    contentDescription = null,
-                    tint = if (isCurrent) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = page.label,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
-                )
-            }
-            StatusLine(
-                status = status,
-                fontSize = 11.sp,
-                normalColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 10.dp)
-            )
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.pageTile(page, isCurrent, onClick).padding(7.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 5.dp, end = 3.dp, top = 4.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Icon(page.icon, null, Modifier.size(17.dp), tint = if (isCurrent) colors.primary else colors.onSurfaceVariant)
+            Text(page.label, modifier = Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            PageMark(isCurrent)
         }
+        PageArtwork(page, isCurrent, Modifier.fillMaxWidth().aspectRatio(1.14f).clip(RoundedCornerShape(13.dp)))
+        StatusLine(status, 11.5.sp, colors.onSurfaceVariant,
+            Modifier.padding(start = 5.dp, end = 4.dp, top = 9.dp, bottom = 4.dp))
     }
 }
 
 /**
  * Every page at once, without scrolling: picks the column count whose tiles would hold the biggest picture of a whole
- * page (the screen's shape) and puts the name and status over the picture. Scrolls only if tiles would get too small.
+ * page (the screen's shape) and keeps the label and status below the picture. Scrolls only if tiles would get too small.
  */
 @Composable
 private fun FitPages(
@@ -802,14 +839,15 @@ private fun FitPages(
             minOf(tileW.value / screenW, tileH.value / screenH)
         } ?: 1
         val rows = (count + columns - 1) / columns
-        val tooSmall = (spaceH - gap * (rows - 1)) / rows < MIN_FIT_TILE_HEIGHT
+        val minHeight = MIN_FIT_TILE_HEIGHT + 40.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
+        val tooSmall = (spaceH - gap * (rows - 1)) / rows < minHeight
         PageTiles(
             pages = pages,
             reorder = reorder,
             columns = columns,
             gap = gap,
             fillHeight = !tooSmall,
-            tileHeight = if (tooSmall) MIN_FIT_TILE_HEIGHT else null,
+            tileHeight = if (tooSmall) minHeight else null,
             bottomPadding = 12.dp,
             tile = tile
         )
@@ -826,124 +864,44 @@ private fun FitPageCard(
     onClick: () -> Unit,
     modifier: Modifier
 ) {
-    val shot = PageSnapshots.shots[page.mode]
-    val shape = RoundedCornerShape(12.dp)
-    Surface(
-        shape = shape,
-        color = AppColors.card,
-        border = if (isCurrent) BorderStroke(2.dp, ClaudeTerracotta)
-        else BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
-        modifier = modifier
-            .clip(shape)
-            // TalkBack: "Current page" on the page shown now (a tap on it just closes the overview)
-            .semantics { if (isCurrent) stateDescription = L.components.a11y.currentPage }
-            .clickable(
-                onClickLabel = if (isCurrent) L.components.pageOverview.closePageOverview else L.components.pageOverview.openLabel(page.label),
-                onClick = onClick
-            )
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (shot != null) {
-                Image(
-                    bitmap = shot,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Icon(
-                    imageVector = page.icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(bottom = 24.dp)
-                        .size(34.dp)
-                )
-            }
-            // Name and status over the bottom of the picture, on a dark fade so they read on any page
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
-                    .padding(start = 8.dp, end = 8.dp, top = 18.dp, bottom = 7.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = page.icon,
-                        contentDescription = null,
-                        tint = if (isCurrent) ClaudeTerracotta else Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = page.label,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                StatusLine(status = status, fontSize = 10.sp, normalColor = Color.White.copy(alpha = 0.75f))
-            }
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.pageTile(page, isCurrent, onClick).fillMaxSize().padding(6.dp)) {
+        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(13.dp))) {
+            PageArtwork(page, isCurrent, Modifier.fillMaxSize(), compact = true)
+            if (isCurrent) Box(Modifier.align(Alignment.TopEnd).padding(5.dp)) { PageMark(true) }
         }
+        Text(page.label, fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (isCurrent) colors.primary else colors.onSurface,
+            modifier = Modifier.padding(start = 3.dp, top = 6.dp))
+        StatusLine(status, 10.5.sp, colors.onSurfaceVariant, Modifier.padding(start = 3.dp, bottom = 3.dp))
     }
 }
 
-/** The "List" layout's row: the page's icon, name and status, no picture. */
 @Composable
 private fun PageRow(
     page: OverviewPage,
     isCurrent: Boolean,
     status: PageStatus,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier
 ) {
-    val shape = RoundedCornerShape(12.dp)
-    Surface(
-        shape = shape,
-        color = AppColors.card,
-        border = if (isCurrent) BorderStroke(2.dp, ClaudeTerracotta)
-        else BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            // TalkBack: "Current page" on the page shown now (a tap on it just closes the overview)
-            .semantics { if (isCurrent) stateDescription = L.components.a11y.currentPage }
-            .clickable(
-                onClickLabel = if (isCurrent) L.components.pageOverview.closePageOverview else L.components.pageOverview.openLabel(page.label),
-                onClick = onClick
-            )
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier.pageTile(page, isCurrent, onClick).padding(horizontal = 13.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = page.icon,
-                contentDescription = null,
-                tint = if (isCurrent) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = page.label,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
-                )
-                StatusLine(
-                    status = status,
-                    fontSize = 11.5.sp,
-                    normalColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-            }
+        val tint = if (isCurrent) colors.primary else colors.onSurfaceVariant
+        Box(Modifier.size(40.dp).background(tint.copy(alpha = 0.10f), RoundedCornerShape(13.dp)),
+            contentAlignment = Alignment.Center) {
+            Icon(page.icon, null, Modifier.size(22.dp), tint = tint)
         }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(page.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            StatusLine(status, 12.sp, colors.onSurfaceVariant)
+        }
+        PageMark(isCurrent)
     }
 }
 

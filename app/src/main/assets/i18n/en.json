@@ -7648,6 +7648,8 @@
     "chat.agyChatControls.fullMachine": "Full machine",
     "chat.agyChatControls.turbo": "Turbo",
     "chat.agyChatControls.thinkingLevel": "Thinking · {level}",
+    "chat.agyChatControls.contextLabel": "Context",
+    "chat.agyChatControls.tokensUsed": "Tokens used",
     "chat.agyChatControls.contextPercent": "Context {percent}%",
     "chat.agyChatControls.commandsAndFilesOutsideTheProject": "Commands and files outside the project",
     "chat.agyChatControls.forEveryAntigravityChat": "For every Antigravity chat.",
